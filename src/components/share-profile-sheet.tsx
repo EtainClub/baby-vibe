@@ -1,4 +1,5 @@
 "use client";
+import { useHouseLanguage } from "@/components/house-language";
 
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
@@ -50,8 +51,9 @@ export function ShareProfileSheet({
   onNotice,
   onCrossPromotion,
 }: ShareProfileSheetProps) {
+  const { tr, t } = useHouseLanguage();
   const [message, setMessage] = useState(
-    `바이브 코딩으로 만든 앱들을 한곳에 모아봤어요.\n\n👉 ${profileUrl}`,
+    t("바이브 코딩으로 만든 앱들을 한곳에 모아봤어요.", "Come visit my room and try the apps I made.") + "\n\n👉 " + profileUrl,
   );
   const [qrDataUrl, setQrDataUrl] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -83,7 +85,7 @@ export function ShareProfileSheet({
 
   async function copyProfileLink() {
     await copyText(profileUrl);
-    onNotice("내 페이지 링크를 복사했어요");
+    onNotice(tr("내 페이지 링크를 복사했어요"));
   }
 
   async function shareNative(fallbackMessage: string) {
@@ -117,7 +119,7 @@ export function ShareProfileSheet({
     link.href = qrDataUrl;
     link.download = `${username}-baby-vibe-qr.png`;
     link.click();
-    onNotice("QR 코드를 저장했어요");
+    onNotice(tr("QR 코드를 저장했어요"));
   }
 
   return (
@@ -137,20 +139,24 @@ export function ShareProfileSheet({
         <div className="sheet-handle" aria-hidden="true" {...dragHandleProps} />
         <header className="share-sheet-heading">
           <div>
-            <span>내 페이지 알리기</span>
+            <span>{tr("내 페이지 알리기")}</span>
             <h2 id="share-sheet-title" ref={headingRef} tabIndex={-1}>
-              만든 앱들을 공유해 보세요.
+              {tr("만든 앱들을 공유해 보세요.")}
             </h2>
-            <p>문구를 편집한 뒤 원하는 방법을 선택할 수 있어요.</p>
+            <p>{tr("문구를 편집한 뒤 원하는 방법을 선택할 수 있어요.")}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="공유 화면 닫기">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={tr("공유 화면 닫기")}
+          >
             ×
           </button>
         </header>
 
         <div className="share-sheet-content">
           <label className="share-message-field">
-            <span>공유 문구</span>
+            <span>{tr("공유 문구")}</span>
             <textarea
               value={message}
               onChange={(event) => setMessage(event.target.value)}
@@ -164,29 +170,34 @@ export function ShareProfileSheet({
             <span>{profileUrl}</span>
             <button type="button" onClick={() => void copyProfileLink()}>
               <CopyIcon />
-              링크 복사
+              {tr("링크 복사")}
             </button>
           </div>
 
           <div className="share-channel-grid">
-            <button type="button" onClick={() => void shareNative("공유 문구를 복사했어요")}>
+            <button
+              type="button"
+              onClick={() => void shareNative(tr("공유 문구를 복사했어요"))}
+            >
               <span className="share-channel-icon share-channel-native">
                 <ShareIcon />
               </span>
-              공유 시트
+              {tr("공유 시트")}
             </button>
             <button type="button" onClick={shareToX}>
               <span className="share-channel-icon share-channel-x">𝕏</span>
-              X에 공유
+              {tr("X에 공유")}
             </button>
             <button
               type="button"
               onClick={() =>
-                void shareNative("공유 문구를 복사했어요. 카카오톡에 붙여넣어 주세요")
+                void shareNative(
+                  tr("공유 문구를 복사했어요. 카카오톡에 붙여넣어 주세요"),
+                )
               }
             >
               <span className="share-channel-icon share-channel-kakao">⌁</span>
-              카카오톡
+              {tr("카카오톡")}
             </button>
           </div>
 
@@ -194,18 +205,21 @@ export function ShareProfileSheet({
             <div className="share-qr-preview">
               {qrDataUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={qrDataUrl} alt={`${displayName}님의 페이지 QR 코드`} />
+                <img
+                  src={qrDataUrl}
+                  alt={`${displayName}님의 페이지 QR 코드`}
+                />
               ) : (
                 <span>QR</span>
               )}
             </div>
             <div>
-              <strong>QR 코드로 보여주기</strong>
-              <p>오프라인이나 프로필 이미지에서도 바로 열 수 있어요.</p>
+              <strong>{tr("QR 코드로 보여주기")}</strong>
+              <p>{tr("오프라인이나 프로필 이미지에서도 바로 열 수 있어요.")}</p>
             </div>
             <button type="button" onClick={saveQrCode} disabled={!qrDataUrl}>
               <CheckIcon />
-              {IS_TOSS_APP ? "링크 복사" : "QR 저장"}
+              {IS_TOSS_APP ? tr("링크 복사") : tr("QR 저장")}
             </button>
           </div>
 
@@ -218,8 +232,8 @@ export function ShareProfileSheet({
               <SparkleIcon />
             </span>
             <span>
-              <strong>내 앱에 허브 링크 추가하기</strong>
-              <small>AI 도구에 붙여넣을 버튼 생성 프롬프트</small>
+              <strong>{tr("내 앱에 허브 링크 추가하기")}</strong>
+              <small>{tr("AI 도구에 붙여넣을 버튼 생성 프롬프트")}</small>
             </span>
             <ArrowRightIcon />
           </button>

@@ -1,4 +1,5 @@
 "use client";
+import { LanguageSwitch, useHouseLanguage } from "@/components/house-language";
 
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
@@ -55,6 +56,7 @@ export default function OnboardingPage({
 }: {
   initialProfile?: InitialProfile | null;
 }) {
+  const { tr } = useHouseLanguage();
   const demoMode = !isFirebaseClientConfigured;
   const [step, setStep] = useState<Step>(initialProfile ? "app" : "profile");
   const [displayName, setDisplayName] = useState(
@@ -65,7 +67,7 @@ export default function OnboardingPage({
   );
   const [bio, setBio] = useState(
     initialProfile?.bio ??
-      (demoMode ? "생활 속 아이디어를 작은 앱으로 만들고 있어요." : ""),
+      (demoMode ? tr("생활 속 아이디어를 작은 앱으로 만들고 있어요.") : ""),
   );
   const [usernameState, setUsernameState] = useState<
     "available" | "checking" | "invalid" | "taken"
@@ -79,7 +81,7 @@ export default function OnboardingPage({
   );
   const [appName, setAppName] = useState(demoMode ? "Alien Index" : "");
   const [appDescription, setAppDescription] = useState(
-    demoMode ? "당신의 외계인 성향을 알아보는 1분 테스트" : "",
+    demoMode ? tr("당신의 외계인 성향을 알아보는 1분 테스트") : "",
   );
   const [appImageURL, setAppImageURL] = useState<string | null>(null);
   const [appFaviconURL, setAppFaviconURL] = useState<string | null>(null);
@@ -90,7 +92,9 @@ export default function OnboardingPage({
   const [formError, setFormError] = useState("");
   const [copied, setCopied] = useState(false);
   const [inspectMessage, setInspectMessage] = useState(
-    demoMode ? "앱 정보를 찾았어요" : "주소를 넣고 정보를 가져와 주세요",
+    demoMode
+      ? tr("앱 정보를 찾았어요")
+      : tr("주소를 넣고 정보를 가져와 주세요"),
   );
   const [photoURL, setPhotoURL] = useState<string | null>(
     initialProfile?.photoURL ?? null,
@@ -124,7 +128,9 @@ export default function OnboardingPage({
       setPhotoURL(await uploadProfileImage(file));
     } catch (caught) {
       setFormError(
-        caught instanceof Error ? caught.message : "프로필 사진을 올리지 못했어요.",
+        caught instanceof Error
+          ? caught.message
+          : tr("프로필 사진을 올리지 못했어요."),
       );
     } finally {
       setPending(false);
@@ -142,9 +148,12 @@ export default function OnboardingPage({
     }
     setUsernameState("checking");
     try {
-      const response = await apiFetch(`/api/username/${encodeURIComponent(username)}`, {
-        cache: "no-store",
-      });
+      const response = await apiFetch(
+        `/api/username/${encodeURIComponent(username)}`,
+        {
+          cache: "no-store",
+        },
+      );
       const result = (await response.json()) as {
         data?: { available?: boolean };
         error?: { code?: string };
@@ -166,7 +175,7 @@ export default function OnboardingPage({
   async function nextFromProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (usernameState === "invalid" || usernameState === "taken") {
-      setFormError("사용할 수 있는 사용자명을 먼저 입력해 주세요.");
+      setFormError(tr("사용할 수 있는 사용자명을 먼저 입력해 주세요."));
       return;
     }
     setPending(true);
@@ -196,9 +205,11 @@ export default function OnboardingPage({
         setProfileSaved(false);
         setStep("app");
       } else if (response.status === 401) {
-        setFormError("로그인이 풀렸어요. 앱을 다시 열고 시도해 주세요.");
+        setFormError(tr("로그인이 풀렸어요. 앱을 다시 열고 시도해 주세요."));
       } else {
-        setFormError(result.error?.message || "프로필을 저장하지 못했어요.");
+        setFormError(
+          result.error?.message || tr("프로필을 저장하지 못했어요."),
+        );
       }
     } catch {
       // Moving on after a failed save used to look like success and then lose
@@ -207,7 +218,7 @@ export default function OnboardingPage({
         setProfileSaved(false);
         setStep("app");
       } else {
-        setFormError("연결이 불안정해요. 잠시 뒤에 다시 시도해 주세요.");
+        setFormError(tr("연결이 불안정해요. 잠시 뒤에 다시 시도해 주세요."));
       }
     } finally {
       setPending(false);
@@ -217,7 +228,7 @@ export default function OnboardingPage({
   async function finishApp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (tool === "other" && !customToolName.trim()) {
-      setFormError("사용한 도구 이름을 입력해 주세요.");
+      setFormError(tr("사용한 도구 이름을 입력해 주세요."));
       return;
     }
     setPending(true);
@@ -231,7 +242,9 @@ export default function OnboardingPage({
         setStep("done");
       } else {
         setStep("profile");
-        setFormError("프로필을 먼저 저장해 주세요. 저장이 끝나야 앱을 올릴 수 있어요.");
+        setFormError(
+          tr("프로필을 먼저 저장해 주세요. 저장이 끝나야 앱을 올릴 수 있어요."),
+        );
       }
       return;
     }
@@ -257,7 +270,7 @@ export default function OnboardingPage({
         error?: { message?: string };
       };
       if (!response.ok) {
-        setFormError(result.error?.message || "앱을 저장하지 못했어요.");
+        setFormError(result.error?.message || tr("앱을 저장하지 못했어요."));
         return;
       }
       if (appCoverFile && result.data?.id) {
@@ -270,13 +283,15 @@ export default function OnboardingPage({
           });
         } catch {
           setFormError(
-            "앱은 등록했지만 대표 이미지는 올리지 못했어요. 내 홈에서 다시 바꿀 수 있어요.",
+            tr(
+              "앱은 등록했지만 대표 이미지는 올리지 못했어요. 내 홈에서 다시 바꿀 수 있어요.",
+            ),
           );
         }
       }
       setStep("done");
     } catch {
-      setFormError("연결이 불안정해요. 잠시 뒤에 다시 시도해 주세요.");
+      setFormError(tr("연결이 불안정해요. 잠시 뒤에 다시 시도해 주세요."));
     } finally {
       setPending(false);
     }
@@ -285,7 +300,7 @@ export default function OnboardingPage({
   async function inspectApp() {
     setPending(true);
     setFormError("");
-    setInspectMessage("앱 정보를 확인하고 있어요…");
+    setInspectMessage(tr("앱 정보를 확인하고 있어요…"));
     if (appCoverPreview?.startsWith("blob:")) {
       URL.revokeObjectURL(appCoverPreview);
     }
@@ -310,7 +325,9 @@ export default function OnboardingPage({
         error?: { message?: string };
       };
       if (!response.ok) {
-        setInspectMessage("자동으로 가져오지 못했어요. 직접 입력해도 괜찮아요.");
+        setInspectMessage(
+          tr("자동으로 가져오지 못했어요. 직접 입력해도 괜찮아요."),
+        );
         setFormError(result.error?.message || "");
         return;
       }
@@ -324,11 +341,13 @@ export default function OnboardingPage({
       setAppFaviconURL(result.data?.favicon ?? null);
       setInspectMessage(
         inspectedImageURL
-          ? "앱 정보와 썸네일을 찾았어요"
-          : "썸네일을 찾지 못했어요. 이미지를 직접 등록해 주세요.",
+          ? tr("앱 정보와 썸네일을 찾았어요")
+          : tr("썸네일을 찾지 못했어요. 이미지를 직접 등록해 주세요."),
       );
     } catch {
-      setInspectMessage("자동으로 가져오지 못했어요. 직접 입력해도 괜찮아요.");
+      setInspectMessage(
+        tr("자동으로 가져오지 못했어요. 직접 입력해도 괜찮아요."),
+      );
     } finally {
       setPending(false);
     }
@@ -337,11 +356,11 @@ export default function OnboardingPage({
   function chooseAppCover(file?: File) {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setFormError("JPG, PNG 또는 WebP 이미지를 선택해 주세요.");
+      setFormError(tr("JPG, PNG 또는 WebP 이미지를 선택해 주세요."));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setFormError("이미지는 5MB 이하로 선택해 주세요.");
+      setFormError(tr("이미지는 5MB 이하로 선택해 주세요."));
       return;
     }
     if (appCoverPreview?.startsWith("blob:")) {
@@ -350,7 +369,7 @@ export default function OnboardingPage({
     setAppCoverFile(file);
     setAppImageURL(null);
     setAppCoverPreview(URL.createObjectURL(file));
-    setInspectMessage("직접 등록할 썸네일을 선택했어요");
+    setInspectMessage(tr("직접 등록할 썸네일을 선택했어요"));
     setFormError("");
   }
 
@@ -365,16 +384,9 @@ export default function OnboardingPage({
     <div className="onboarding-shell">
       <header className="onboarding-topbar">
         <BrandLogo />
-        {step !== "done" && (
-          <span className="onboarding-step-count">
-            {step === "profile" ? "1" : "2"} <i>/</i> 2
-          </span>
-        )}
-        {/* Skipping has to actually go somewhere: `/` shows the landing page
-            to a visitor with no profile yet, and the dashboard once there is
-            one, so a half-finished onboarding is never a dead end. */}
+        <LanguageSwitch />
         <Link className="onboarding-exit" href={profileSaved ? "/home" : "/"}>
-          나중에 하기
+          {tr("나중에 하기")}
         </Link>
       </header>
 
@@ -383,44 +395,44 @@ export default function OnboardingPage({
           <div className="aside-orbit" />
           {step === "profile" && (
             <div className="aside-content">
-              <span className="aside-kicker">반가워요!</span>
+              <span className="aside-kicker">{tr("반가워요!")}</span>
               <h1>
-                먼저, 당신을
+                {tr("먼저, 당신을")}
                 <br />
-                소개해 주세요.
+                {tr("소개해 주세요.")}
               </h1>
               <p>
-                거창한 경력은 필요 없어요.
+                {tr("거창한 경력은 필요 없어요.")}
                 <br />
-                어떤 것을 만드는 사람인지 한 줄이면 충분해요.
+                {tr("어떤 것을 만드는 사람인지 한 줄이면 충분해요.")}
               </p>
               <div className="aside-tip">
                 <span>💡</span>
                 <p>
-                  <strong>이름은 언제든 바꿀 수 있어요.</strong>
-                  사용자명은 첫 버전에서 한 번 정하면 바꿀 수 없어요.
+                  <strong>{tr("이름은 언제든 바꿀 수 있어요.")}</strong>
+                  {tr("사용자명은 첫 버전에서 한 번 정하면 바꿀 수 없어요.")}
                 </p>
               </div>
             </div>
           )}
           {step === "app" && (
             <div className="aside-content">
-              <span className="aside-kicker">거의 다 됐어요</span>
+              <span className="aside-kicker">{tr("거의 다 됐어요")}</span>
               <h1>
-                첫 앱의 주소를
+                {tr("첫 앱의 주소를")}
                 <br />
-                붙여넣어 주세요.
+                {tr("붙여넣어 주세요.")}
               </h1>
               <p>
-                완성되지 않아도 괜찮아요.
+                {tr("완성되지 않아도 괜찮아요.")}
                 <br />
-                지금 만들고 있는 앱도 당당히 올릴 수 있어요.
+                {tr("지금 만들고 있는 앱도 당당히 올릴 수 있어요.")}
               </p>
               <div className="aside-app-preview">
                 <span className="preview-orb">👽</span>
                 <span>
-                  <small>첫 앱 미리 보기</small>
-                  <strong>{appName || "첫 앱을 기다리고 있어요"}</strong>
+                  <small>{tr("첫 앱 미리 보기")}</small>
+                  <strong>{appName || tr("첫 앱을 기다리고 있어요")}</strong>
                 </span>
                 <CheckIcon />
               </div>
@@ -428,28 +440,39 @@ export default function OnboardingPage({
           )}
           {step === "done" && (
             <div className="aside-content aside-content-done">
-              <span className="aside-kicker">첫 번째 성취</span>
+              <span className="aside-kicker">{tr("첫 번째 성취")}</span>
               <h1>
-                이제 당신도
+                {tr("이제 당신도")}
                 <br />
-                만드는 사람이에요.
+                {tr("만드는 사람이에요.")}
               </h1>
               <p>
-                첫 앱을 올린 오늘을 기억해둘게요.
+                {tr("첫 앱을 올린 오늘을 기억해둘게요.")}
                 <br />
-                다음 앱이 생기면 이곳에 또 모아주세요.
+                {tr("다음 앱이 생기면 이곳에 또 모아주세요.")}
               </p>
             </div>
           )}
         </aside>
 
         <section className="onboarding-panel">
+          <ol className="house-steps" aria-label={tr("입주 진행 단계")}>
+            <li aria-current={step === "profile" ? "step" : undefined}>
+              {tr("01 방 만들기")}
+            </li>
+            <li aria-current={step === "app" ? "step" : undefined}>
+              {tr("02 첫 앱 등록")}
+            </li>
+            <li aria-current={step === "done" ? "step" : undefined}>
+              {tr("03 입주 완료")}
+            </li>
+          </ol>
           {step === "profile" && (
             <form className="onboarding-form" onSubmit={nextFromProfile}>
               <div className="form-heading">
-                <span>내 프로필</span>
-                <h2>어떻게 불러드릴까요?</h2>
-                <p>내 앱 페이지 위에 보여지는 정보예요.</p>
+                <span>{tr("내 프로필")}</span>
+                <h2>{tr("어떻게 불러드릴까요?")}</h2>
+                <p>{tr("내 앱 페이지 위에 보여지는 정보예요.")}</p>
               </div>
 
               <div className="avatar-picker">
@@ -469,52 +492,55 @@ export default function OnboardingPage({
                   {displayName.charAt(0).toUpperCase() || "?"}
                 </div>
                 <div>
-                  <button type="button" onClick={() => avatarInput.current?.click()}>
-                    사진 바꾸기
+                  <button
+                    type="button"
+                    onClick={() => avatarInput.current?.click()}
+                  >
+                    {tr("사진 바꾸기")}
                   </button>
-                  <span>JPG, PNG 또는 WebP · 최대 5MB</span>
+                  <span>{tr("JPG, PNG 또는 WebP · 최대 5MB")}</span>
                   <input
                     ref={avatarInput}
                     className="visually-hidden"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    onChange={(event) => void handleAvatar(event.target.files?.[0])}
+                    onChange={(event) =>
+                      void handleAvatar(event.target.files?.[0])
+                    }
                   />
                 </div>
               </div>
 
               <label className="field-group">
-                <span>표시 이름</span>
+                <span>{tr("표시 이름")}</span>
                 <input
                   name="displayName"
                   value={displayName}
                   onChange={(event) => setDisplayName(event.target.value)}
                   maxLength={40}
-                  placeholder="어떻게 불러드릴까요?"
+                  placeholder={tr("어떻게 불러드릴까요?")}
                   required
                 />
-                <small>40자까지 입력할 수 있어요</small>
+                <small>{tr("40자까지 입력할 수 있어요")}</small>
               </label>
 
               <label className="field-group">
-                <span>사용자명</span>
+                <span>{tr("사용자명")}</span>
                 <div className="username-input">
                   <input
                     name="username"
                     value={username}
-                    onChange={(event) =>
-                      {
-                        const next = event.target.value
-                          .toLowerCase()
-                          .replace(/[^a-z0-9-]/g, "");
-                        setUsername(next);
-                        setUsernameState(
-                          next.length >= 3 && next.length <= 24
-                            ? "available"
-                            : "invalid",
-                        );
-                      }
-                    }
+                    onChange={(event) => {
+                      const next = event.target.value
+                        .toLowerCase()
+                        .replace(/[^a-z0-9-]/g, "");
+                      setUsername(next);
+                      setUsernameState(
+                        next.length >= 3 && next.length <= 24
+                          ? "available"
+                          : "invalid",
+                      );
+                    }}
                     onBlur={() => void checkUsername()}
                     minLength={3}
                     maxLength={24}
@@ -538,26 +564,32 @@ export default function OnboardingPage({
                 >
                   {usernameState === "available" &&
                     (profileSaved
-                      ? "이미 정한 사용자명이에요"
-                      : "사용할 수 있는 사용자명이에요")}
-                  {usernameState === "checking" && "사용 가능 여부를 확인하고 있어요…"}
+                      ? tr("이미 정한 사용자명이에요")
+                      : tr("사용할 수 있는 사용자명이에요"))}
+                  {usernameState === "checking" &&
+                    tr("사용 가능 여부를 확인하고 있어요…")}
                   {usernameState === "invalid" &&
-                    "영문 소문자, 숫자, 하이픈으로 3~24자를 입력해 주세요"}
-                  {usernameState === "taken" && "이미 사용 중인 사용자명이에요"}
+                    tr("영문 소문자, 숫자, 하이픈으로 3~24자를 입력해 주세요")}
+                  {usernameState === "taken" &&
+                    tr("이미 사용 중인 사용자명이에요")}
                 </small>
               </label>
 
               <label className="field-group">
-                <span>한 줄 소개</span>
+                <span>{tr("한 줄 소개")}</span>
                 <textarea
                   name="bio"
                   value={bio}
                   onChange={(event) => setBio(event.target.value)}
                   maxLength={120}
                   rows={3}
-                  placeholder="어떤 아이디어를 만들고 있는지 한 줄로 적어주세요"
+                  placeholder={tr(
+                    "어떤 아이디어를 만들고 있는지 한 줄로 적어주세요",
+                  )}
                 />
-                <small>어떤 아이디어를 만들고 있는지 편하게 적어주세요</small>
+                <small>
+                  {tr("어떤 아이디어를 만들고 있는지 편하게 적어주세요")}
+                </small>
               </label>
 
               {formError && (
@@ -570,41 +602,44 @@ export default function OnboardingPage({
                 type="submit"
                 disabled={pending}
               >
-                {pending ? "프로필 저장 중…" : "첫 앱 추가하기"}
+                {pending ? tr("프로필 저장 중…") : tr("첫 앱 추가하기")}
                 <ArrowRightIcon />
               </button>
             </form>
           )}
 
           {step === "app" && (
-            <form className="onboarding-form app-onboarding-form" onSubmit={finishApp}>
+            <form
+              className="onboarding-form app-onboarding-form"
+              onSubmit={finishApp}
+            >
               <button
                 className="back-button"
                 type="button"
                 onClick={() => setStep("profile")}
               >
                 <ChevronLeftIcon />
-                프로필로 돌아가기
+                {tr("프로필로 돌아가기")}
               </button>
               <div className="form-heading">
-                <span>나의 첫 앱</span>
-                <h2>무엇을 만드셨나요?</h2>
-                <p>앱 주소를 넣으면 기본 정보를 자동으로 확인해요.</p>
+                <span>{tr("나의 첫 앱")}</span>
+                <h2>{tr("무엇을 만드셨나요?")}</h2>
+                <p>{tr("앱 주소를 넣으면 기본 정보를 자동으로 확인해요.")}</p>
               </div>
 
               <label className="field-group">
-                <span>앱 주소</span>
+                <span>{tr("앱 주소")}</span>
                 <div className="inspect-input">
                   <LinkIcon />
-                <input
-                  type="url"
+                  <input
+                    type="url"
                     value={appUrl}
                     onChange={(event) => setAppUrl(event.target.value)}
                     placeholder="https://my-first-app.com"
                     required={status === "live"}
                   />
                   <button type="button" onClick={inspectApp} disabled={pending}>
-                    정보 가져오기
+                    {tr("정보 가져오기")}
                   </button>
                 </div>
               </label>
@@ -624,14 +659,18 @@ export default function OnboardingPage({
                         setAppCoverFile(null);
                         setAppCoverPreview(null);
                         setInspectMessage(
-                          "썸네일을 가져오지 못했어요. 이미지를 직접 등록해 주세요.",
+                          tr(
+                            "썸네일을 가져오지 못했어요. 이미지를 직접 등록해 주세요.",
+                          ),
                         );
                       }}
                     />
                   ) : (
-                    <span className="inspected-cover-empty">이미지 없음</span>
+                    <span className="inspected-cover-empty">
+                      {tr("이미지 없음")}
+                    </span>
                   )}
-                  <i>{appCoverPreview ? "바꾸기" : "등록"}</i>
+                  <i>{appCoverPreview ? tr("바꾸기") : tr("등록")}</i>
                   <input
                     className="visually-hidden"
                     type="file"
@@ -650,21 +689,21 @@ export default function OnboardingPage({
                     value={appName}
                     onChange={(event) => setAppName(event.target.value)}
                     maxLength={50}
-                    aria-label="앱 이름"
+                    aria-label={tr("앱 이름")}
                   />
                   <input
                     className="inspected-description-input"
                     value={appDescription}
                     onChange={(event) => setAppDescription(event.target.value)}
                     maxLength={140}
-                    aria-label="앱 설명"
+                    aria-label={tr("앱 설명")}
                   />
                 </div>
-                <span className="inspected-edit-label">직접 수정</span>
+                <span className="inspected-edit-label">{tr("직접 수정")}</span>
               </div>
 
               <fieldset className="choice-group">
-                <legend>어떤 도구로 만들었나요?</legend>
+                <legend>{tr("어떤 도구로 만들었나요?")}</legend>
                 <div className="tool-choice-grid">
                   {tools.map(([value, icon, label]) => (
                     <button
@@ -674,7 +713,7 @@ export default function OnboardingPage({
                       onClick={() => setTool(value)}
                     >
                       <i>{icon}</i>
-                      {label}
+                      {tr(label)}
                       {tool === value && <CheckIcon />}
                     </button>
                   ))}
@@ -683,24 +722,24 @@ export default function OnboardingPage({
 
               {tool === "other" && (
                 <label className="field-group">
-                  <span>도구 이름</span>
+                  <span>{tr("도구 이름")}</span>
                   <input
                     value={customToolName}
                     onChange={(event) => setCustomToolName(event.target.value)}
                     maxLength={30}
-                    placeholder="사용한 도구를 입력해 주세요"
+                    placeholder={tr("사용한 도구를 입력해 주세요")}
                     required
                   />
                 </label>
               )}
 
               <fieldset className="choice-group">
-                <legend>지금 어떤 상태인가요?</legend>
+                <legend>{tr("지금 어떤 상태인가요?")}</legend>
                 <div className="status-choice-grid">
                   {[
-                    ["live", "●", "지금 사용할 수 있어요"],
-                    ["building", "◐", "아직 만들고 있어요"],
-                    ["paused", "○", "잠시 쉬고 있어요"],
+                    ["live", "●", tr("지금 사용할 수 있어요")],
+                    ["building", "◐", tr("아직 만들고 있어요")],
+                    ["paused", "○", tr("잠시 쉬고 있어요")],
                   ].map(([value, icon, label]) => (
                     <button
                       key={value}
@@ -709,7 +748,7 @@ export default function OnboardingPage({
                       onClick={() => setStatus(value)}
                     >
                       <i>{icon}</i>
-                      {label}
+                      {tr(label)}
                       {status === value && <CheckIcon />}
                     </button>
                   ))}
@@ -718,8 +757,8 @@ export default function OnboardingPage({
 
               <label className="publish-choice">
                 <span>
-                  <strong>내 페이지에 바로 공개</strong>
-                  <small>끄면 내 홈에서 나중에 공개할 수 있어요.</small>
+                  <strong>{tr("내 페이지에 바로 공개")}</strong>
+                  <small>{tr("끄면 내 홈에서 나중에 공개할 수 있어요.")}</small>
                 </span>
                 <input
                   type="checkbox"
@@ -739,7 +778,7 @@ export default function OnboardingPage({
                 type="submit"
                 disabled={pending}
               >
-                {pending ? "저장하는 중…" : "내 페이지에 추가하기"}
+                {pending ? tr("저장하는 중…") : tr("내 페이지에 추가하기")}
                 <SparkleIcon />
               </button>
             </form>
@@ -755,12 +794,12 @@ export default function OnboardingPage({
                 <i className="complete-spark-one">✦</i>
                 <i className="complete-spark-two">✦</i>
               </div>
-              <span className="complete-kicker">첫 앱 등록 완료</span>
-              <h2>첫 앱이 등록됐어요!</h2>
+              <span className="complete-kicker">{tr("첫 앱 등록 완료")}</span>
+              <h2>{tr("첫 앱이 있는 방을 열었어요!")}</h2>
               <p>
-                이제 당신이 만든 것을 다른 사람에게 보여줄 수 있어요.
+                {tr("이제 당신이 만든 것을 다른 사람에게 보여줄 수 있어요.")}
                 <br />
-                링크 하나로 시작해볼까요?
+                {tr("링크 하나로 시작해볼까요?")}
               </p>
               <div className="complete-url">
                 <span>
@@ -768,27 +807,36 @@ export default function OnboardingPage({
                   {PUBLIC_APP_HOST}/{username || "etime"}
                 </span>
                 <button type="button" onClick={() => void copyProfileLink()}>
-                  {copied ? "복사했어요" : "링크 복사"}
+                  {copied ? tr("복사했어요") : tr("링크 복사")}
                   <CheckIcon />
                 </button>
               </div>
               <div className="complete-actions">
-                <Link className="button button-primary" href={profileHref(username)}>
-                  내 페이지 보기
+                <Link
+                  className="button button-primary"
+                  href={profileHref(username)}
+                >
+                  {tr("내 페이지 보기")}
                   <ArrowUpRightIcon />
                 </Link>
                 <Link className="button button-quiet" href="/home">
-                  제작자 홈으로
+                  {tr("제작자 홈으로")}
                   <ArrowRightIcon />
                 </Link>
               </div>
+              <Link className="neighbor-invite" href="/people">
+                {tr("이웃의 앱에 첫 응원 보내기")}
+                <ArrowRightIcon />
+              </Link>
               <div className="complete-google-note">
                 {IS_TOSS_APP ? <KeyIcon /> : <GoogleIcon />}
                 {IS_TOSS_APP
-                  ? "설정에서 복구 키를 만들어 두면 기기를 바꿔도 그대로 열려요"
+                  ? tr(
+                      "설정에서 복구 키를 만들어 두면 기기를 바꿔도 그대로 열려요",
+                    )
                   : profileSaved
-                    ? "Google 계정으로 안전하게 저장되었어요"
-                    : "Firebase를 연결하면 Google 계정에 안전하게 저장돼요"}
+                    ? tr("Google 계정으로 안전하게 저장되었어요")
+                    : tr("Firebase를 연결하면 Google 계정에 안전하게 저장돼요")}
               </div>
             </div>
           )}

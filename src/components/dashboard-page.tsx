@@ -1,4 +1,5 @@
 "use client";
+import { LanguageSwitch, useHouseLanguage } from "@/components/house-language";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,15 +8,8 @@ import { signOut } from "firebase/auth";
 import { AppCover } from "@/components/app-cover";
 import { BrandLogo } from "@/components/brand-logo";
 import { ShareProfileSheet } from "@/components/share-profile-sheet";
-import {
-  ConfirmSheet,
-  type ConfirmRequest,
-} from "@/components/confirm-sheet";
-import {
-  LoadError,
-  Skeleton,
-  useLoadStatus,
-} from "@/components/ui/load-state";
+import { ConfirmSheet, type ConfirmRequest } from "@/components/confirm-sheet";
+import { LoadError, Skeleton, useLoadStatus } from "@/components/ui/load-state";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import {
   ArrowRightIcon,
@@ -48,6 +42,7 @@ import type { VibeTool } from "@/types/app";
 import { apiFetch } from "@/lib/api/client";
 
 export default function DashboardPage() {
+  const { tr, t } = useHouseLanguage();
   const demoMode = !isFirebaseClientConfigured;
   const [sheetOpen, setSheetOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -60,12 +55,14 @@ export default function DashboardPage() {
   const [sheetImageURL, setSheetImageURL] = useState<string | null>(null);
   const [sheetFaviconURL, setSheetFaviconURL] = useState<string | null>(null);
   const [sheetCoverFile, setSheetCoverFile] = useState<File | null>(null);
-  const [sheetCoverPreview, setSheetCoverPreview] = useState<string | null>(null);
+  const [sheetCoverPreview, setSheetCoverPreview] = useState<string | null>(
+    null,
+  );
   const [sheetTool, setSheetTool] = useState("claude-code");
   const [sheetCustomToolName, setSheetCustomToolName] = useState("");
-  const [sheetStatus, setSheetStatus] = useState<"live" | "building" | "paused">(
-    "live",
-  );
+  const [sheetStatus, setSheetStatus] = useState<
+    "live" | "building" | "paused"
+  >("live");
   const [sheetPublished, setSheetPublished] = useState(true);
   const [editingAppId, setEditingAppId] = useState<string | null>(null);
   const [sheetPending, setSheetPending] = useState(false);
@@ -113,7 +110,11 @@ export default function DashboardPage() {
       ]);
       if (profileResponse?.ok && !cancelled) {
         const profileResult = (await profileResponse.json()) as {
-          data?: { username?: string; displayName?: string; photoURL?: string | null };
+          data?: {
+            username?: string;
+            displayName?: string;
+            photoURL?: string | null;
+          };
         };
         if (profileResult.data?.username && profileResult.data.displayName) {
           setProfile({
@@ -159,9 +160,7 @@ export default function DashboardPage() {
           name: app.name,
           description: app.description,
           tool:
-            app.customToolName ||
-            TOOL_LABELS[app.tool as VibeTool] ||
-            app.tool,
+            app.customToolName || TOOL_LABELS[app.tool as VibeTool] || app.tool,
           toolTone: getToolTone(app.tool as VibeTool, app.customToolName),
           status: app.status,
           cover: covers[index % covers.length],
@@ -275,7 +274,7 @@ export default function DashboardPage() {
 
   async function inspectSheetUrl() {
     if (!sheetUrl.trim()) {
-      setSheetError("앱 주소를 입력해 주세요.");
+      setSheetError(tr("앱 주소를 입력해 주세요."));
       return;
     }
     setSheetPending(true);
@@ -314,7 +313,7 @@ export default function DashboardPage() {
       if (!response.ok) {
         setSheetError(
           result.error?.message ||
-            "자동으로 정보를 찾지 못했어요. 직접 입력해도 괜찮아요.",
+            tr("자동으로 정보를 찾지 못했어요. 직접 입력해도 괜찮아요."),
         );
       }
       setSheetStep("details");
@@ -322,10 +321,10 @@ export default function DashboardPage() {
       try {
         setSheetName(new URL(sheetUrl).hostname.replace(/^www\./, ""));
       } catch {
-        setSheetName("새로운 앱");
+        setSheetName(tr("새로운 앱"));
       }
       setSheetStep("details");
-      setSheetError("자동으로 정보를 찾지 못했어요. 직접 입력해 주세요.");
+      setSheetError(tr("자동으로 정보를 찾지 못했어요. 직접 입력해 주세요."));
     } finally {
       setSheetPending(false);
     }
@@ -334,11 +333,11 @@ export default function DashboardPage() {
   function chooseSheetCover(file?: File) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      setSheetError("이미지 파일을 선택해 주세요.");
+      setSheetError(tr("이미지 파일을 선택해 주세요."));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setSheetError("이미지는 5MB 이하로 선택해 주세요.");
+      setSheetError(tr("이미지는 5MB 이하로 선택해 주세요."));
       return;
     }
     if (sheetCoverPreview?.startsWith("blob:")) {
@@ -351,15 +350,15 @@ export default function DashboardPage() {
 
   async function saveSheetApp() {
     if (!sheetName.trim()) {
-      setSheetError("앱 이름을 입력해 주세요.");
+      setSheetError(tr("앱 이름을 입력해 주세요."));
       return;
     }
     if (sheetStatus === "live" && !sheetUrl.trim()) {
-      setSheetError("지금 사용할 수 있는 앱에는 주소가 필요해요.");
+      setSheetError(tr("지금 사용할 수 있는 앱에는 주소가 필요해요."));
       return;
     }
     if (sheetTool === "other" && !sheetCustomToolName.trim()) {
-      setSheetError("사용한 도구 이름을 입력해 주세요.");
+      setSheetError(tr("사용한 도구 이름을 입력해 주세요."));
       return;
     }
 
@@ -372,8 +371,7 @@ export default function DashboardPage() {
       imageURL: sheetImageURL,
       faviconURL: sheetFaviconURL,
       tool: sheetTool,
-      customToolName:
-        sheetTool === "other" ? sheetCustomToolName.trim() : null,
+      customToolName: sheetTool === "other" ? sheetCustomToolName.trim() : null,
       status: sheetStatus,
       isPublished: sheetPublished,
     };
@@ -393,7 +391,7 @@ export default function DashboardPage() {
       };
 
       if (!response.ok && ![401, 503].includes(response.status)) {
-        throw new Error(result.error?.message || "앱을 저장하지 못했어요.");
+        throw new Error(result.error?.message || tr("앱을 저장하지 못했어요."));
       }
 
       const savedId = editingAppId || result.data?.id || null;
@@ -409,13 +407,13 @@ export default function DashboardPage() {
             body: JSON.stringify({ imageURL: savedImageURL }),
           });
           if (!imageRes.ok && ![401, 503].includes(imageRes.status)) {
-            throw new Error("이미지 주소를 저장하지 못했어요.");
+            throw new Error(tr("이미지 주소를 저장하지 못했어요."));
           }
         } catch (caught) {
           imageUploadFailed = true;
           imageErrorText =
             caught instanceof Error ? caught.message : String(caught);
-          console.error("앱 커버 업로드 실패:", caught);
+          console.error(tr("앱 커버 업로드 실패:"), caught);
         }
       }
 
@@ -431,8 +429,11 @@ export default function DashboardPage() {
                   tool:
                     sheetTool === "other"
                       ? sheetCustomToolName.trim()
-                      : TOOL_LABELS[sheetTool as VibeTool] ?? sheetTool,
-                  toolTone: getToolTone(sheetTool as VibeTool, sheetCustomToolName),
+                      : (TOOL_LABELS[sheetTool as VibeTool] ?? sheetTool),
+                  toolTone: getToolTone(
+                    sheetTool as VibeTool,
+                    sheetCustomToolName,
+                  ),
                   status: sheetStatus,
                   imageURL: savedImageURL,
                   faviconURL: sheetFaviconURL,
@@ -454,15 +455,13 @@ export default function DashboardPage() {
             tool:
               sheetTool === "other"
                 ? sheetCustomToolName.trim()
-                : TOOL_LABELS[sheetTool as VibeTool] ?? sheetTool,
+                : (TOOL_LABELS[sheetTool as VibeTool] ?? sheetTool),
             status: sheetStatus,
             toolTone: getToolTone(sheetTool as VibeTool, sheetCustomToolName),
             cover: covers[index % covers.length],
             clicks: 0,
             cheers: 0,
-            imageURL:
-              savedImageURL ||
-              sheetCoverPreview,
+            imageURL: savedImageURL || sheetCoverPreview,
             faviconURL: sheetFaviconURL,
             isPublished: sheetPublished,
           },
@@ -470,16 +469,20 @@ export default function DashboardPage() {
       }
       if (imageUploadFailed) {
         setSheetError(
-          `이미지를 올리지 못했어요: ${imageErrorText || "알 수 없는 오류"}`,
+          `이미지를 올리지 못했어요: ${imageErrorText || tr("알 수 없는 오류")}`,
         );
-        showToast("앱 정보는 저장했지만 이미지는 올리지 못했어요");
+        showToast(tr("앱 정보는 저장했지만 이미지는 올리지 못했어요"));
       } else {
         setSheetOpen(false);
-        showToast(editingAppId ? "앱 정보를 수정했어요" : "새 앱을 추가했어요");
+        showToast(
+          editingAppId ? tr("앱 정보를 수정했어요") : tr("새 앱을 추가했어요"),
+        );
       }
     } catch (caught) {
       setSheetError(
-        caught instanceof Error ? caught.message : "앱을 저장하지 못했어요.",
+        caught instanceof Error
+          ? caught.message
+          : tr("앱을 저장하지 못했어요."),
       );
     } finally {
       setSheetPending(false);
@@ -503,15 +506,19 @@ export default function DashboardPage() {
         body: JSON.stringify({ isPublished: nextPublished }),
       }).catch(() => null);
     }
-    showToast(nextPublished ? "앱을 다시 공개했어요" : "페이지에서 앱을 숨겼어요");
+    showToast(
+      nextPublished
+        ? tr("앱을 다시 공개했어요")
+        : tr("페이지에서 앱을 숨겼어요"),
+    );
   }
 
   function removeApp(appId: string, name: string) {
     setActiveMenu(null);
     setConfirmRequest({
-      title: `“${name}” 앱을 삭제할까요?`,
-      description: "이 작업은 되돌릴 수 없어요.",
-      confirmLabel: "삭제하기",
+      title: t(`“${name}” 앱을 삭제할까요?`, `Delete “${name}”?`),
+      description: tr("이 작업은 되돌릴 수 없어요."),
+      confirmLabel: tr("삭제하기"),
       destructive: true,
       onConfirm: () => void confirmRemoveApp(appId),
     });
@@ -520,15 +527,17 @@ export default function DashboardPage() {
   async function confirmRemoveApp(appId: string) {
     setApps((current) => current.filter((app) => app.id !== appId));
     if (usingSavedApps) {
-      await apiFetch(`/api/apps/${appId}`, { method: "DELETE" }).catch(() => null);
+      await apiFetch(`/api/apps/${appId}`, { method: "DELETE" }).catch(
+        () => null,
+      );
     }
-    showToast("앱을 삭제했어요");
+    showToast(tr("앱을 삭제했어요"));
   }
 
   async function copyCrossPromotionPrompt() {
-    const prompt = `이 앱의 하단 또는 About 영역에 다음 버튼을 추가해줘.\n\n버튼 문구:\n"제가 만든 다른 앱 보기"\n\n연결 주소:\n${publicProfileUrl(profile.username)}\n\n현재 앱의 디자인과 자연스럽게 어울리게 만들고,\n모바일에서도 잘 보이게 해줘.\n새 창에서 열리도록 설정해줘.`;
+    const prompt = t(`이 앱의 하단 또는 About 영역에 다음 버튼을 추가해줘.\n\n버튼 문구:\n"제가 만든 다른 앱 보기"\n\n연결 주소:\n${publicProfileUrl(profile.username)}\n\n현재 앱의 디자인과 자연스럽게 어울리게 만들고,\n모바일에서도 잘 보이게 해줘.\n새 창에서 열리도록 설정해줘.`, `Add a mobile-friendly “Visit my room” button in the footer or About section linking to ${publicProfileUrl(profile.username)} in a new tab.`);
     await copyText(prompt);
-    showToast("AI 도구용 프롬프트를 복사했어요");
+    showToast(tr("AI 도구용 프롬프트를 복사했어요"));
   }
 
   function moveApp(index: number, offset: number) {
@@ -552,10 +561,7 @@ export default function DashboardPage() {
     });
   }
 
-  function startDragging(
-    event: React.DragEvent<HTMLElement>,
-    appId: string,
-  ) {
+  function startDragging(event: React.DragEvent<HTMLElement>, appId: string) {
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", appId);
     setDraggedAppId(appId);
@@ -585,7 +591,7 @@ export default function DashboardPage() {
     if (!draggedAppId) return;
     persistAppOrder(appsRef.current);
     setDraggedAppId(null);
-    showToast("앱 순서를 바꿨어요");
+    showToast(tr("앱 순서를 바꿨어요"));
   }
 
   function openCrossPromotion() {
@@ -607,13 +613,13 @@ export default function DashboardPage() {
     if (loggingOut) return;
     setProfileMenuOpen(false);
     setConfirmRequest({
-      title: "로그아웃할까요?",
+      title: tr("로그아웃할까요?"),
       // An anonymous Toss account has no provider to sign back in with, so
       // signing out without a recovery key strands the page for good.
       description: IS_TOSS_APP
-        ? "복구 키를 저장하지 않았다면 이 페이지로 다시 돌아올 수 없어요."
-        : "언제든 Google 계정으로 다시 로그인할 수 있어요.",
-      confirmLabel: "로그아웃",
+        ? tr("복구 키를 저장하지 않았다면 이 페이지로 다시 돌아올 수 없어요.")
+        : tr("언제든 Google 계정으로 다시 로그인할 수 있어요."),
+      confirmLabel: tr("로그아웃"),
       destructive: IS_TOSS_APP,
       onConfirm: () => void confirmLogout(),
     });
@@ -624,7 +630,9 @@ export default function DashboardPage() {
     try {
       const services = getFirebaseClientServices();
       if (services) await signOut(services.auth).catch(() => undefined);
-      await apiFetch("/api/auth/session", { method: "DELETE" }).catch(() => null);
+      await apiFetch("/api/auth/session", { method: "DELETE" }).catch(
+        () => null,
+      );
     } finally {
       router.push("/");
       router.refresh();
@@ -635,22 +643,22 @@ export default function DashboardPage() {
     <div className="dashboard-shell">
       <aside className="dashboard-rail">
         <BrandLogo />
-        <nav aria-label="제작자 메뉴">
+        <nav aria-label={tr("제작자 메뉴")}>
           <Link className="is-current" href="/home">
             <HomeIcon />
-            내 홈
+            {tr("내 홈")}
           </Link>
           <Link href="/people">
             <UsersIcon />
-            둘러보기
+            {tr("둘러보기")}
           </Link>
           <Link href={profileHref(profile.username)}>
             <EyeIcon />
-            내 페이지 보기
+            {tr("내 페이지 보기")}
           </Link>
           <Link href="/settings">
             <SparkleIcon />
-            프로필 설정
+            {tr("프로필 설정")}
           </Link>
         </nav>
         <div className="dashboard-profile-wrap">
@@ -697,7 +705,7 @@ export default function DashboardPage() {
                   onClick={() => setProfileMenuOpen(false)}
                 >
                   <SparkleIcon />
-                  프로필 설정
+                  {tr("프로필 설정")}
                 </Link>
                 <button
                   type="button"
@@ -707,7 +715,7 @@ export default function DashboardPage() {
                   disabled={loggingOut}
                 >
                   <SignOutIcon />
-                  {loggingOut ? "로그아웃 중…" : "로그아웃"}
+                  {loggingOut ? tr("로그아웃 중…") : tr("로그아웃")}
                 </button>
               </div>
             </>
@@ -732,7 +740,7 @@ export default function DashboardPage() {
                     }
                   : undefined
               }
-              aria-label="프로필 메뉴"
+              aria-label={tr("프로필 메뉴")}
               aria-haspopup="menu"
               aria-expanded={profileMenuOpen}
               onClick={() => setProfileMenuOpen((open) => !open)}
@@ -754,7 +762,7 @@ export default function DashboardPage() {
                     onClick={() => setProfileMenuOpen(false)}
                   >
                     <SparkleIcon />
-                    프로필 설정
+                    {tr("프로필 설정")}
                   </Link>
                   <button
                     type="button"
@@ -764,7 +772,7 @@ export default function DashboardPage() {
                     disabled={loggingOut}
                   >
                     <SignOutIcon />
-                    {loggingOut ? "로그아웃 중…" : "로그아웃"}
+                    {loggingOut ? tr("로그아웃 중…") : tr("로그아웃")}
                   </button>
                 </div>
               </>
@@ -775,10 +783,20 @@ export default function DashboardPage() {
         <div className="dashboard-content">
           <section className="dashboard-welcome">
             <div>
-              <span className="dashboard-date">MY WORKSPACE</span>
-              <h1>{profile.displayName}님의 앱</h1>
+              <div className="studio-language">
+                <span className="dashboard-date">MY STUDIO</span>
+                <LanguageSwitch />
+              </div>
+              <h1>
+                {profile.displayName}
+                {tr("님의 작업실")}
+              </h1>
               <p>
-                <strong>{apps.length}개의 앱</strong>을 한곳에서 관리하고 있어요.
+                <strong>
+                  {apps.length}
+                  {tr("개의 앱")}
+                </strong>
+                {tr("을 한곳에서 관리하고 있어요.")}
               </p>
             </div>
             <div className="dashboard-header-actions">
@@ -788,11 +806,14 @@ export default function DashboardPage() {
                 onClick={openAddSheet}
               >
                 <PlusIcon />
-                앱 추가
+                {tr("앱 추가")}
               </button>
-              <Link className="button button-quiet" href={profileHref(profile.username)}>
+              <Link
+                className="button button-quiet"
+                href={profileHref(profile.username)}
+              >
                 <EyeIcon />
-                내 페이지 보기
+                {tr("내 페이지 보기")}
               </Link>
               <button
                 className="button button-quiet"
@@ -800,50 +821,64 @@ export default function DashboardPage() {
                 onClick={openShareSheet}
               >
                 <CopyIcon />
-                링크 복사
+                {tr("링크 복사")}
               </button>
             </div>
           </section>
 
+          <Link className="neighbor-invite" href="/people">
+            {tr("이웃의 방을 방문하고, 마음에 든 앱을 소개해 보세요.")}
+            <ArrowRightIcon width={18} />
+          </Link>
           <div className="dashboard-overview">
             <section className="dashboard-milestone">
-              <span className="milestone-emoji">{apps.length >= 3 ? "✦" : "↗"}</span>
+              <span className="milestone-emoji">
+                {apps.length >= 3 ? "✦" : "↗"}
+              </span>
               <div>
                 <span>{apps.length ? "COLLECTION" : "GET STARTED"}</span>
                 <strong>
                   {apps.length >= 3
-                    ? `앱 ${apps.length}개를 모았어요`
+                    ? t(
+                        `앱 ${apps.length}개를 모았어요`,
+                        `${apps.length} apps in your room`,
+                      )
                     : apps.length
-                      ? "첫 앱을 등록했어요"
-                      : "첫 앱을 추가해 보세요"}
+                      ? tr("첫 앱을 등록했어요")
+                      : tr("첫 앱을 추가해 보세요")}
                 </strong>
                 <p>
                   {apps.length >= 3
-                    ? "아이디어가 멋진 컬렉션으로 자라고 있어요."
+                    ? tr("아이디어가 멋진 컬렉션으로 자라고 있어요.")
                     : apps.length
-                      ? "이제 다른 사람에게 보여줄 준비가 됐어요."
-                      : "링크 하나면 나만의 앱 페이지가 완성돼요."}
+                      ? tr("이제 다른 사람에게 보여줄 준비가 됐어요.")
+                      : tr("링크 하나면 나만의 앱 페이지가 완성돼요.")}
                 </p>
               </div>
               <span className="milestone-progress">
                 <i
-                  style={{
-                    "--milestone-progress": `${Math.min(apps.length, 3) / 3 * 100}%`,
-                  } as React.CSSProperties}
+                  style={
+                    {
+                      "--milestone-progress": `${(Math.min(apps.length, 3) / 3) * 100}%`,
+                    } as React.CSSProperties
+                  }
                 />
                 {Math.min(apps.length, 3)} / 3
               </span>
             </section>
 
             <div className="dashboard-overview-details">
-              <section className="stats-grid" aria-label="내 앱 요약">
+              <section className="stats-grid" aria-label={tr("내 앱 요약")}>
                 <article>
                   <span className="stats-icon stats-icon-blue">
                     <SparkleIcon />
                   </span>
                   <span>
-                    <small>등록한 앱</small>
-                    <strong>{apps.length}<i>개</i></strong>
+                    <small>{tr("등록한 앱")}</small>
+                    <strong>
+                      {apps.length}
+                      <i>{tr("개")}</i>
+                    </strong>
                   </span>
                 </article>
                 <article>
@@ -851,27 +886,36 @@ export default function DashboardPage() {
                     <EyeIcon />
                   </span>
                   <span>
-                    <small>앱 열기</small>
-                    <strong>{totals.clicks}<i>회</i></strong>
+                    <small>{tr("앱 열기")}</small>
+                    <strong>
+                      {totals.clicks}
+                      <i>{tr("회")}</i>
+                    </strong>
                   </span>
                   {!usingSavedApps && <em>+24</em>}
                 </article>
                 <article>
                   <span className="stats-icon stats-icon-orange">👏</span>
                   <span>
-                    <small>받은 응원</small>
-                    <strong>{totals.cheers}<i>개</i></strong>
+                    <small>{tr("받은 응원")}</small>
+                    <strong>
+                      {totals.cheers}
+                      <i>{tr("개")}</i>
+                    </strong>
                   </span>
                   {!usingSavedApps && <em>+8</em>}
                 </article>
               </section>
 
-              <section className="dashboard-achievements" aria-label="나의 작은 성취">
+              <section
+                className="dashboard-achievements"
+                aria-label={tr("나의 작은 성취")}
+              >
                 {[
-                  ["🎉", "첫 앱", apps.length >= 1],
-                  ["👀", "첫 열기", totals.clicks >= 1],
-                  ["👏", "첫 응원", totals.cheers >= 1],
-                  ["✨", "앱 3개", apps.length >= 3],
+                  ["🎉", tr("첫 앱"), apps.length >= 1],
+                  ["👀", tr("첫 열기"), totals.clicks >= 1],
+                  ["👏", tr("첫 응원"), totals.cheers >= 1],
+                  ["✨", tr("앱 3개"), apps.length >= 3],
                 ].map(([emoji, label, completed]) => (
                   <article
                     className={completed ? "is-completed" : ""}
@@ -889,12 +933,16 @@ export default function DashboardPage() {
           <section className="dashboard-apps-section">
             <div className="dashboard-section-heading">
               <div>
-                <h2>내가 만든 앱</h2>
-                <p>끌어서 공개 페이지에 보일 순서를 바꿀 수 있어요.</p>
+                <h2>{tr("내가 만든 앱")}</h2>
+                <p>{tr("끌어서 공개 페이지에 보일 순서를 바꿀 수 있어요.")}</p>
               </div>
-              <button className="button button-quiet" type="button" onClick={openAddSheet}>
+              <button
+                className="button button-quiet"
+                type="button"
+                onClick={openAddSheet}
+              >
                 <PlusIcon />
-                새 앱 추가
+                {tr("새 앱 추가")}
               </button>
             </div>
 
@@ -905,8 +953,10 @@ export default function DashboardPage() {
 
               {loadStatus === "error" && (
                 <LoadError
-                  title="앱 목록을 불러오지 못했어요"
-                  description="연결을 확인하고 다시 시도해 주세요. 등록한 앱은 그대로 있어요."
+                  title={tr("앱 목록을 불러오지 못했어요")}
+                  description={tr(
+                    "연결을 확인하고 다시 시도해 주세요. 등록한 앱은 그대로 있어요.",
+                  )}
                   onRetry={() => setReloadToken((token) => token + 1)}
                 />
               )}
@@ -916,11 +966,11 @@ export default function DashboardPage() {
                   <span>
                     <SparkleIcon />
                   </span>
-                  <h3>아직 등록한 앱이 없어요.</h3>
+                  <h3>{tr("아직 등록한 앱이 없어요.")}</h3>
                   <p>
-                    처음 만든 앱 주소를 붙여넣어 보세요.
+                    {tr("처음 만든 앱 주소를 붙여넣어 보세요.")}
                     <br />
-                    나만의 앱 페이지가 바로 완성됩니다.
+                    {tr("나만의 앱 페이지가 바로 완성됩니다.")}
                   </p>
                   <button
                     className="button button-primary"
@@ -928,7 +978,7 @@ export default function DashboardPage() {
                     onClick={openAddSheet}
                   >
                     <PlusIcon />
-                    첫 앱 추가하기
+                    {tr("첫 앱 추가하기")}
                   </button>
                 </div>
               )}
@@ -955,7 +1005,11 @@ export default function DashboardPage() {
                   <div className="dashboard-app-info">
                     <div>
                       <h3>{app.name}</h3>
-                      {app.isFirst && <span className="first-app-badge">나의 첫 앱</span>}
+                      {app.isFirst && (
+                        <span className="first-app-badge">
+                          {tr("나의 첫 앱")}
+                        </span>
+                      )}
                     </div>
                     <p>
                       <span className={`tool-badge tool-badge-${app.toolTone}`}>
@@ -963,12 +1017,12 @@ export default function DashboardPage() {
                       </span>
                       <span className={`status-pill status-${app.status}`}>
                         <i />
-                        {statusLabel[app.status]}
+                        {tr(statusLabel[app.status])}
                       </span>
                       {app.health === "unreachable" && (
                         <span className="app-health-warning">
                           <AlertIcon />
-                          링크가 열리지 않아요
+                          {tr("링크가 열리지 않아요")}
                         </span>
                       )}
                     </p>
@@ -982,14 +1036,15 @@ export default function DashboardPage() {
                   <span
                     className={`published-pill${app.isPublished === false ? " is-hidden" : ""}`}
                   >
-                    <i /> {app.isPublished === false ? "숨김" : "공개 중"}
+                    <i />{" "}
+                    {app.isPublished === false ? tr("숨김") : tr("공개 중")}
                   </span>
                   <button
                     className="row-edit-button"
                     type="button"
                     onClick={() => openEditSheet(app)}
                   >
-                    수정
+                    {tr("수정")}
                   </button>
                   <div className="row-order-controls">
                     <button
@@ -1015,7 +1070,9 @@ export default function DashboardPage() {
                     aria-label={`${app.name} 메뉴`}
                     aria-expanded={activeMenu === app.id}
                     onClick={() =>
-                      setActiveMenu((current) => (current === app.id ? null : app.id))
+                      setActiveMenu((current) =>
+                        current === app.id ? null : app.id,
+                      )
                     }
                   >
                     <MoreIcon />
@@ -1023,7 +1080,7 @@ export default function DashboardPage() {
                   {activeMenu === app.id && (
                     <div className="row-app-menu">
                       <button type="button" onClick={() => openEditSheet(app)}>
-                        수정하기
+                        {tr("수정하기")}
                       </button>
                       <button
                         className="mobile-order-action"
@@ -1034,7 +1091,7 @@ export default function DashboardPage() {
                           setActiveMenu(null);
                         }}
                       >
-                        위로 이동
+                        {tr("위로 이동")}
                       </button>
                       <button
                         className="mobile-order-action"
@@ -1045,19 +1102,22 @@ export default function DashboardPage() {
                           setActiveMenu(null);
                         }}
                       >
-                        아래로 이동
+                        {tr("아래로 이동")}
                       </button>
-                      <button type="button" onClick={() => togglePublished(app.id)}>
+                      <button
+                        type="button"
+                        onClick={() => togglePublished(app.id)}
+                      >
                         {app.isPublished === false
-                          ? "페이지에 다시 공개"
-                          : "페이지에서 숨기기"}
+                          ? tr("페이지에 다시 공개")
+                          : tr("페이지에서 숨기기")}
                       </button>
                       <button
                         className="is-destructive"
                         type="button"
                         onClick={() => removeApp(app.id, app.name)}
                       >
-                        삭제하기
+                        {tr("삭제하기")}
                       </button>
                     </div>
                   )}
@@ -1071,15 +1131,19 @@ export default function DashboardPage() {
               <ArrowUpRightIcon />
             </span>
             <div>
-              <strong>내 앱에서 다른 앱들도 소개해보세요</strong>
-              <p>AI 코딩 도구에 붙여넣을 버튼 추가 프롬프트를 만들어드려요.</p>
+              <strong>{tr("내 앱에서 다른 앱들도 소개해보세요")}</strong>
+              <p>
+                {tr(
+                  "AI 코딩 도구에 붙여넣을 버튼 추가 프롬프트를 만들어드려요.",
+                )}
+              </p>
             </div>
             <button
               className="button button-quiet"
               type="button"
               onClick={copyCrossPromotionPrompt}
             >
-              프롬프트 복사
+              {tr("프롬프트 복사")}
               <ArrowRightIcon />
             </button>
           </section>
@@ -1105,24 +1169,34 @@ export default function DashboardPage() {
         aria-hidden={!sheetOpen}
         aria-labelledby="add-app-sheet-title"
       >
-        <div className="sheet-handle" aria-hidden="true" {...addSheetDragHandleProps} />
+        <div
+          className="sheet-handle"
+          aria-hidden="true"
+          {...addSheetDragHandleProps}
+        />
         <div className="sheet-heading">
           <div>
-            <span>{editingAppId ? "앱 수정" : "새로운 앱"}</span>
+            <span>
+              {editingAppId
+                ? tr("앱 수정")
+                : sheetStep === "url"
+                  ? tr("01 / 02 · 앱 주소")
+                  : tr("02 / 02 · 소개 확인")}
+            </span>
             <h2 id="add-app-sheet-title">
               {sheetStep === "url"
-                ? "만든 앱 주소를 붙여넣어 주세요."
+                ? tr("만든 앱 주소를 붙여넣어 주세요.")
                 : editingAppId
-                  ? "앱 정보를 수정해 주세요."
-                  : "가져온 정보를 확인해 주세요."}
+                  ? tr("앱 정보를 수정해 주세요.")
+                  : tr("가져온 정보를 확인해 주세요.")}
             </h2>
             <p>
               {sheetStep === "url"
-                ? "앱 이름과 이미지는 자동으로 찾아드릴게요."
-                : "모든 정보는 직접 바꿀 수 있어요."}
+                ? tr("앱 이름과 이미지는 자동으로 찾아드릴게요.")
+                : tr("모든 정보는 직접 바꿀 수 있어요.")}
             </p>
           </div>
-          <button type="button" onClick={closeSheet} aria-label="닫기">
+          <button type="button" onClick={closeSheet} aria-label={tr("닫기")}>
             ×
           </button>
         </div>
@@ -1144,11 +1218,11 @@ export default function DashboardPage() {
               onClick={inspectSheetUrl}
               disabled={sheetPending}
             >
-              {sheetPending ? "앱 정보 확인 중…" : "앱 정보 가져오기"}
+              {sheetPending ? tr("앱 정보 확인 중…") : tr("앱 정보 가져오기")}
               <ArrowRightIcon />
             </button>
             <p className="sheet-help">
-              정보를 찾지 못해도 직접 입력해서 계속 등록할 수 있어요.
+              {tr("정보를 찾지 못해도 직접 입력해서 계속 등록할 수 있어요.")}
             </p>
             <button
               className="sheet-skip-url"
@@ -1159,7 +1233,7 @@ export default function DashboardPage() {
                 setSheetError("");
               }}
             >
-              아직 주소가 없어요 · 만드는 중인 앱으로 등록
+              {tr("아직 주소가 없어요 · 만드는 중인 앱으로 등록")}
             </button>
           </>
         ) : (
@@ -1177,37 +1251,45 @@ export default function DashboardPage() {
                     }}
                   />
                 ) : (
-                  <span>이미지 없음</span>
+                  <span>{tr("이미지 없음")}</span>
                 )}
                 <input
                   className="visually-hidden"
                   type="file"
                   accept="image/*"
-                  onChange={(event) => chooseSheetCover(event.target.files?.[0])}
+                  onChange={(event) =>
+                    chooseSheetCover(event.target.files?.[0])
+                  }
                 />
               </label>
               <div>
-                <strong>대표 이미지</strong>
+                <strong>{tr("대표 이미지")}</strong>
                 <p aria-live="polite">
                   {sheetCoverFile
-                    ? "새 이미지가 선택됐어요. 저장하면 반영됩니다."
+                    ? tr("새 이미지가 선택됐어요. 저장하면 반영됩니다.")
                     : sheetCoverPreview
-                      ? "자동으로 찾은 이미지를 바꾸거나 새 이미지를 올릴 수 있어요."
-                      : "썸네일을 가져오지 못했어요. 이미지 선택에서 직접 등록해 주세요."}
+                      ? tr(
+                          "자동으로 찾은 이미지를 바꾸거나 새 이미지를 올릴 수 있어요.",
+                        )
+                      : tr(
+                          "썸네일을 가져오지 못했어요. 이미지 선택에서 직접 등록해 주세요.",
+                        )}
                 </p>
                 <label className="sheet-cover-button">
-                  {sheetCoverFile ? "다른 이미지 선택" : "이미지 선택"}
+                  {sheetCoverFile ? tr("다른 이미지 선택") : tr("이미지 선택")}
                   <input
                     className="visually-hidden"
                     type="file"
                     accept="image/*"
-                    onChange={(event) => chooseSheetCover(event.target.files?.[0])}
+                    onChange={(event) =>
+                      chooseSheetCover(event.target.files?.[0])
+                    }
                   />
                 </label>
               </div>
             </div>
             <label className="field-group">
-              <span>앱 주소</span>
+              <span>{tr("앱 주소")}</span>
               <input
                 type="url"
                 value={sheetUrl}
@@ -1216,7 +1298,7 @@ export default function DashboardPage() {
               />
             </label>
             <label className="field-group">
-              <span>앱 이름</span>
+              <span>{tr("앱 이름")}</span>
               <input
                 value={sheetName}
                 onChange={(event) => setSheetName(event.target.value)}
@@ -1224,7 +1306,7 @@ export default function DashboardPage() {
               />
             </label>
             <label className="field-group">
-              <span>한 줄 설명</span>
+              <span>{tr("한 줄 설명")}</span>
               <textarea
                 value={sheetDescription}
                 onChange={(event) => setSheetDescription(event.target.value)}
@@ -1234,7 +1316,7 @@ export default function DashboardPage() {
             </label>
             <div className="sheet-detail-grid">
               <label className="field-group">
-                <span>만든 도구</span>
+                <span>{tr("만든 도구")}</span>
                 <select
                   value={sheetTool}
                   onChange={(event) => setSheetTool(event.target.value)}
@@ -1247,7 +1329,7 @@ export default function DashboardPage() {
                 </select>
               </label>
               <label className="field-group">
-                <span>현재 상태</span>
+                <span>{tr("현재 상태")}</span>
                 <select
                   value={sheetStatus}
                   onChange={(event) =>
@@ -1256,27 +1338,29 @@ export default function DashboardPage() {
                     )
                   }
                 >
-                  <option value="live">지금 사용할 수 있어요</option>
-                  <option value="building">아직 만들고 있어요</option>
-                  <option value="paused">잠시 쉬고 있어요</option>
+                  <option value="live">{tr("지금 사용할 수 있어요")}</option>
+                  <option value="building">{tr("아직 만들고 있어요")}</option>
+                  <option value="paused">{tr("잠시 쉬고 있어요")}</option>
                 </select>
               </label>
             </div>
             {sheetTool === "other" && (
               <label className="field-group">
-                <span>도구 이름</span>
+                <span>{tr("도구 이름")}</span>
                 <input
                   value={sheetCustomToolName}
-                  onChange={(event) => setSheetCustomToolName(event.target.value)}
+                  onChange={(event) =>
+                    setSheetCustomToolName(event.target.value)
+                  }
                   maxLength={30}
-                  placeholder="사용한 도구를 입력해 주세요"
+                  placeholder={tr("사용한 도구를 입력해 주세요")}
                 />
               </label>
             )}
             <label className="publish-choice">
               <span>
-                <strong>내 페이지에 공개</strong>
-                <small>끄면 나만 홈에서 볼 수 있어요.</small>
+                <strong>{tr("내 페이지에 공개")}</strong>
+                <small>{tr("끄면 나만 홈에서 볼 수 있어요.")}</small>
               </span>
               <input
                 type="checkbox"
@@ -1294,7 +1378,7 @@ export default function DashboardPage() {
                   onClick={() => setSheetStep("url")}
                   disabled={sheetPending}
                 >
-                  주소 다시 입력
+                  {tr("주소 다시 입력")}
                 </button>
               )}
               <button
@@ -1304,10 +1388,10 @@ export default function DashboardPage() {
                 disabled={sheetPending}
               >
                 {sheetPending
-                  ? "저장하는 중…"
+                  ? tr("저장하는 중…")
                   : editingAppId
-                    ? "수정 내용 저장"
-                    : "내 페이지에 추가"}
+                    ? tr("수정 내용 저장")
+                    : tr("내 페이지에 추가")}
                 <CheckIcon />
               </button>
             </div>
@@ -1326,7 +1410,10 @@ export default function DashboardPage() {
         onCrossPromotion={openCrossPromotion}
       />
 
-      <div className={`copy-toast${toastMessage ? " is-visible" : ""}`} role="status">
+      <div
+        className={`copy-toast${toastMessage ? " is-visible" : ""}`}
+        role="status"
+      >
         <span>
           <CheckIcon />
         </span>

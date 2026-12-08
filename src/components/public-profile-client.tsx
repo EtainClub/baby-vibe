@@ -13,6 +13,7 @@ import type { DemoApp } from "@/lib/mock-data";
 import type { PublicAppNote } from "@/types/app-note";
 
 interface ProfilePayload {
+  pick?: import("@/types/app").RoomPick | null;
   profile: {
     username: string;
     displayName: string;
@@ -119,6 +120,7 @@ export default function PublicProfileClient() {
     <PublicProfilePage
       profile={payload.profile}
       apps={payload.apps}
+      pick={payload.pick}
       notesByAppId={payload.notesByAppId}
       notesEnabled={payload.notesEnabled}
       viewerUsername={payload.viewerUsername}

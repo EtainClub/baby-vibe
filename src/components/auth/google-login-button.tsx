@@ -1,12 +1,9 @@
 "use client";
+import { useHouseLanguage } from "@/components/house-language";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  GoogleAuthProvider,
-  signInWithPopup,
-  signOut,
-} from "firebase/auth";
+import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { GoogleIcon } from "@/components/icons";
 import {
   getFirebaseClientServices,
@@ -21,6 +18,7 @@ interface ApiEnvelope<T> {
 }
 
 export function GoogleLoginButton() {
+  const { tr } = useHouseLanguage();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -28,7 +26,9 @@ export function GoogleLoginButton() {
   async function handleLogin() {
     const services = getFirebaseClientServices();
     if (!services) {
-      setError("Firebase 공개 설정을 연결하면 Google 로그인을 사용할 수 있어요.");
+      setError(
+        tr("Firebase 공개 설정을 연결하면 Google 로그인을 사용할 수 있어요."),
+      );
       return;
     }
 
@@ -46,12 +46,17 @@ export function GoogleLoginButton() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken }),
       });
-      const sessionResult = (await sessionResponse.json()) as ApiEnvelope<never>;
+      const sessionResult =
+        (await sessionResponse.json()) as ApiEnvelope<never>;
       if (!sessionResponse.ok) {
-        throw new Error(sessionResult.error?.message || "로그인 세션을 만들지 못했어요.");
+        throw new Error(
+          sessionResult.error?.message || tr("로그인 세션을 만들지 못했어요."),
+        );
       }
 
-      const profileResponse = await apiFetch("/api/profile", { cache: "no-store" });
+      const profileResponse = await apiFetch("/api/profile", {
+        cache: "no-store",
+      });
       if (profileResponse.status === 404) {
         router.push("/start");
       } else if (profileResponse.ok) {
@@ -65,10 +70,12 @@ export function GoogleLoginButton() {
       router.refresh();
     } catch (caught) {
       const message =
-        caught instanceof Error ? caught.message : "Google 로그인에 실패했어요.";
+        caught instanceof Error
+          ? caught.message
+          : tr("Google 로그인에 실패했어요.");
       setError(
         message.includes("popup-closed")
-          ? "로그인 창이 닫혔어요. 다시 시도해 주세요."
+          ? tr("로그인 창이 닫혔어요. 다시 시도해 주세요.")
           : message,
       );
       if (services) await signOut(services.auth).catch(() => undefined);
@@ -86,11 +93,13 @@ export function GoogleLoginButton() {
         disabled={pending}
       >
         <GoogleIcon />
-        {pending ? "Google 계정 확인 중…" : "Google로 계속하기"}
+        {pending ? tr("Google 계정 확인 중…") : tr("Google로 계속하기")}
       </button>
       {!isFirebaseClientConfigured && (
         <p className="firebase-setup-note">
-          현재는 디자인 데모 모드예요. Firebase 설정 후 실제 로그인이 활성화됩니다.
+          {tr(
+            "현재는 디자인 데모 모드예요. Firebase 설정 후 실제 로그인이 활성화됩니다.",
+          )}
         </p>
       )}
       {error && (

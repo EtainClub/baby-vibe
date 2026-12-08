@@ -1,5 +1,6 @@
 "use client";
 
+import { useHouseLanguage } from "./house-language";
 import { useEffect, useId, useRef } from "react";
 import { useSheetDrag } from "@/lib/ui/use-sheet-drag";
 
@@ -25,6 +26,7 @@ export function ConfirmSheet({
   request: ConfirmRequest | null;
   onClose: () => void;
 }) {
+  const { t } = useHouseLanguage();
   const open = request !== null;
   const titleId = useId();
   const confirmRef = useRef<HTMLButtonElement>(null);
@@ -64,7 +66,7 @@ export function ConfirmSheet({
             type="button"
             onClick={onClose}
           >
-            {request?.cancelLabel ?? "취소"}
+            {request?.cancelLabel ?? t("취소", "Cancel")}
           </button>
           <button
             ref={confirmRef}

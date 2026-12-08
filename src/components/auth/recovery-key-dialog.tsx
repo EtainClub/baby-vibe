@@ -1,4 +1,5 @@
 "use client";
+import { useHouseLanguage } from "@/components/house-language";
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -22,6 +23,7 @@ interface Envelope<T> {
  * acknowledged explicitly before the panel will close.
  */
 export function RecoveryKeyIssuer({ hasKey = false }: { hasKey?: boolean }) {
+  const { tr } = useHouseLanguage();
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -38,14 +40,18 @@ export function RecoveryKeyIssuer({ hasKey = false }: { hasKey?: boolean }) {
       });
       const result = (await response.json()) as Envelope<{ code: string }>;
       if (!response.ok || !result.data?.code) {
-        throw new Error(result.error?.message || "복구 키를 만들지 못했어요.");
+        throw new Error(
+          result.error?.message || tr("복구 키를 만들지 못했어요."),
+        );
       }
       setCode(result.data.code);
       setCopied(false);
       setAcknowledged(false);
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught.message : "복구 키를 만들지 못했어요.",
+        caught instanceof Error
+          ? caught.message
+          : tr("복구 키를 만들지 못했어요."),
       );
     } finally {
       setPending(false);
@@ -60,24 +66,25 @@ export function RecoveryKeyIssuer({ hasKey = false }: { hasKey?: boolean }) {
       setCopied(true);
       return;
     }
-    setError("복사하지 못했어요. 코드를 직접 적어 주세요.");
+    setError(tr("복사하지 못했어요. 코드를 직접 적어 주세요."));
   }
 
   if (code) {
     return (
       <div className="recovery-card recovery-card-issued">
         <span className="recovery-kicker">
-          <KeyIcon /> 이 코드는 다시 볼 수 없어요
+          <KeyIcon /> {tr("이 코드는 다시 볼 수 없어요")}
         </span>
         <output className="recovery-code">{code}</output>
         <p className="recovery-hint">
-          다른 기기에서 이 계정을 다시 열려면 이 코드가 필요해요. 메모장이나
-          비밀번호 관리자에 지금 저장해 주세요.
+          {tr(
+            "다른 기기에서 이 계정을 다시 열려면 이 코드가 필요해요. 메모장이나 비밀번호 관리자에 지금 저장해 주세요.",
+          )}
         </p>
         <div className="recovery-actions">
           <button className="button" type="button" onClick={copyCode}>
             {copied ? <CheckIcon /> : <CopyIcon />}
-            {copied ? "복사했어요" : "코드 복사하기"}
+            {copied ? tr("복사했어요") : tr("코드 복사하기")}
           </button>
         </div>
         <label className="recovery-ack">
@@ -86,7 +93,7 @@ export function RecoveryKeyIssuer({ hasKey = false }: { hasKey?: boolean }) {
             checked={acknowledged}
             onChange={(event) => setAcknowledged(event.target.checked)}
           />
-          안전한 곳에 저장했어요.
+          {tr("안전한 곳에 저장했어요.")}
         </label>
         <button
           className="button button-quiet"
@@ -94,7 +101,7 @@ export function RecoveryKeyIssuer({ hasKey = false }: { hasKey?: boolean }) {
           disabled={!acknowledged}
           onClick={() => setCode("")}
         >
-          닫기
+          {tr("닫기")}
         </button>
         {error && (
           <p className="login-error" role="alert">
@@ -108,12 +115,14 @@ export function RecoveryKeyIssuer({ hasKey = false }: { hasKey?: boolean }) {
   return (
     <div className="recovery-card">
       <span className="recovery-kicker">
-        <KeyIcon /> 복구 키
+        <KeyIcon /> {tr("복구 키")}
       </span>
       <p className="recovery-hint">
         {hasKey
-          ? "새로 만들면 예전 복구 키는 더 이상 쓸 수 없어요."
-          : "기기를 바꾸거나 앱을 지워도 내 앱 페이지를 그대로 되찾을 수 있어요."}
+          ? tr("새로 만들면 예전 복구 키는 더 이상 쓸 수 없어요.")
+          : tr(
+              "기기를 바꾸거나 앱을 지워도 내 앱 페이지를 그대로 되찾을 수 있어요.",
+            )}
       </p>
       <button
         className="button"
@@ -122,10 +131,10 @@ export function RecoveryKeyIssuer({ hasKey = false }: { hasKey?: boolean }) {
         disabled={pending}
       >
         {pending
-          ? "만드는 중이에요…"
+          ? tr("만드는 중이에요…")
           : hasKey
-            ? "복구 키 새로 만들기"
-            : "복구 키 만들기"}
+            ? tr("복구 키 새로 만들기")
+            : tr("복구 키 만들기")}
       </button>
       {error && (
         <p className="login-error" role="alert">
@@ -142,6 +151,7 @@ export function RecoveryKeyRedeemer({
 }: {
   onRecovered?: () => void;
 }) {
+  const { tr } = useHouseLanguage();
   const router = useRouter();
   const [value, setValue] = useState("");
   const [pending, setPending] = useState(false);
@@ -160,11 +170,13 @@ export function RecoveryKeyRedeemer({
       });
       const result = (await response.json()) as Envelope<{ token: string }>;
       if (!response.ok || !result.data?.token) {
-        throw new Error(result.error?.message || "복구 키를 확인하지 못했어요.");
+        throw new Error(
+          result.error?.message || tr("복구 키를 확인하지 못했어요."),
+        );
       }
 
       const user = await signInWithRecoveryToken(result.data.token);
-      if (!user) throw new Error("이 기기에서 로그인하지 못했어요.");
+      if (!user) throw new Error(tr("이 기기에서 로그인하지 못했어요."));
 
       // The web build authenticates with a cookie, so the recovered identity
       // has to be exchanged for a session. The Toss build sends the ID token
@@ -184,7 +196,7 @@ export function RecoveryKeyRedeemer({
       setError(
         caught instanceof Error
           ? caught.message
-          : "복구 키를 확인하지 못했어요.",
+          : tr("복구 키를 확인하지 못했어요."),
       );
     } finally {
       setPending(false);
@@ -194,10 +206,10 @@ export function RecoveryKeyRedeemer({
   return (
     <form className="recovery-card" onSubmit={redeem}>
       <span className="recovery-kicker">
-        <KeyIcon /> 다른 기기의 기록 불러오기
+        <KeyIcon /> {tr("다른 기기의 기록 불러오기")}
       </span>
       <label className="recovery-field">
-        <span className="sr-only">복구 키</span>
+        <span className="sr-only">{tr("복구 키")}</span>
         <input
           name="recoveryKey"
           value={value}
@@ -212,7 +224,7 @@ export function RecoveryKeyRedeemer({
         />
       </label>
       <button className="button" type="submit" disabled={pending}>
-        {pending ? "확인하는 중이에요…" : "불러오기"}
+        {pending ? tr("확인하는 중이에요…") : tr("불러오기")}
       </button>
       {error && (
         <p className="login-error" role="alert">

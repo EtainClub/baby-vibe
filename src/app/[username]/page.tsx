@@ -62,6 +62,7 @@ export default async function UserProfilePage({
     <PublicProfilePage
       profile={data.profile}
       apps={data.apps}
+      pick={data.pick}
       notesByAppId={data.notesByAppId}
       notesEnabled={data.notesEnabled}
       viewerUsername={viewerUsername}

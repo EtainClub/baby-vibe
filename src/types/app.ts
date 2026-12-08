@@ -96,3 +96,10 @@ export interface RecentPublicApp {
   ownerDisplayName: string;
   ownerPhotoURL: string | null;
 }
+
+export interface RoomPick {
+  appId: string;
+  name: string;
+  username: string;
+  displayName: string;
+}

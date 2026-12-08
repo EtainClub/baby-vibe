@@ -1,4 +1,5 @@
 "use client";
+import { useHouseLanguage } from "@/components/house-language";
 
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
@@ -22,13 +23,15 @@ export function AppNotes({
   canWrite: boolean;
   showLoginPrompt: boolean;
 }) {
+  const { tr, t } = useHouseLanguage();
   const [notes, setNotes] = useState(initialNotes);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const hasOwnNote = Boolean(
-    viewerUsername && notes.some((note) => note.authorUsername === viewerUsername),
+    viewerUsername &&
+    notes.some((note) => note.authorUsername === viewerUsername),
   );
   const visibleNotes = expanded ? notes : notes.slice(0, COLLAPSED_NOTE_COUNT);
 
@@ -39,35 +42,44 @@ export function AppNotes({
     setPending(true);
     setError("");
     try {
-      const response = await apiFetch(`/api/apps/${encodeURIComponent(appId)}/notes`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: draft }),
-      });
+      const response = await apiFetch(
+        `/api/apps/${encodeURIComponent(appId)}/notes`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: draft }),
+        },
+      );
       const result = (await response.json().catch(() => null)) as {
         data?: PublicAppNote;
         error?: { message?: string };
       } | null;
 
       if (!response.ok || !result?.data) {
-        setError(result?.error?.message || "메모를 남기지 못했어요. 다시 시도해 주세요.");
+        setError(
+          result?.error?.message ||
+            tr("메모를 남기지 못했어요. 다시 시도해 주세요."),
+        );
         return;
       }
 
       setNotes((current) => [result.data!, ...current]);
       setDraft("");
     } catch {
-      setError("연결이 불안정해요. 잠시 뒤에 다시 시도해 주세요.");
+      setError(tr("연결이 불안정해요. 잠시 뒤에 다시 시도해 주세요."));
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <section className="app-notes" aria-label="앱 공개 메모">
+    <section className="app-notes" aria-label={tr("앱 공개 메모")}>
       <div className="app-notes-heading">
-        <strong>한 줄 메모</strong>
-        <span>{notes.length}개</span>
+        <strong>{tr("한 줄 메모")}</strong>
+        <span>
+          {notes.length}
+          {tr("개")}
+        </span>
       </div>
 
       {notes.length > 0 ? (
@@ -92,7 +104,9 @@ export function AppNotes({
                 {note.authorDisplayName.charAt(0).toUpperCase() || "?"}
               </Link>
               <div>
-                <Link href={profileHref(note.authorUsername)}>{note.authorDisplayName}</Link>
+                <Link href={profileHref(note.authorUsername)}>
+                  {note.authorDisplayName}
+                </Link>
                 <p>{note.message}</p>
               </div>
             </article>
@@ -103,12 +117,14 @@ export function AppNotes({
               type="button"
               onClick={() => setExpanded((current) => !current)}
             >
-              {expanded ? "접기" : `메모 ${notes.length}개 모두 보기`}
+              {expanded ? tr("접기") : t(`메모 ${notes.length}개 모두 보기`, `View all ${notes.length} notes`)}
             </button>
           ) : null}
         </div>
       ) : (
-        <p className="app-notes-empty">아직 메모가 없어요. 첫 마음을 남겨보세요.</p>
+        <p className="app-notes-empty">
+          {tr("아직 메모가 없어요. 첫 마음을 남겨보세요.")}
+        </p>
       )}
 
       {canWrite && !hasOwnNote ? (
@@ -120,23 +136,23 @@ export function AppNotes({
               setError("");
             }}
             maxLength={MAX_NOTE_LENGTH}
-            placeholder="좋았던 점이나 응원을 짧게 남겨주세요"
-            aria-label="앱에 남길 메모"
+            placeholder={tr("좋았던 점이나 응원을 짧게 남겨주세요")}
+            aria-label={tr("앱에 남길 메모")}
             required
           />
           <button type="submit" disabled={pending || !draft.trim()}>
-            {pending ? "저장 중…" : "남기기"}
+            {pending ? tr("저장 중…") : tr("남기기")}
           </button>
         </form>
       ) : null}
 
       {canWrite && hasOwnNote ? (
-        <p className="app-note-complete">이 앱에 메모를 남겼어요.</p>
+        <p className="app-note-complete">{tr("이 앱에 메모를 남겼어요.")}</p>
       ) : null}
 
       {showLoginPrompt ? (
         <Link className="app-note-login" href="/login">
-          로그인하고 메모 남기기
+          {tr("로그인하고 메모 남기기")}
         </Link>
       ) : null}
 

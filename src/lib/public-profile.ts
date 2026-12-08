@@ -1,4 +1,6 @@
 import "server-only";
+import { getRoomPick } from "@/lib/repositories/room-pick";
+import type { RoomPick } from "@/types/app";
 
 import { demoCreators } from "@/lib/demo-creators";
 import { isFirebaseAdminConfigured } from "@/lib/firebase/admin";
@@ -20,6 +22,7 @@ export interface PublicProfilePayload {
   apps: DemoApp[];
   notesByAppId: Record<string, PublicAppNote[]>;
   notesEnabled: boolean;
+  pick?: RoomPick | null;
 }
 
 const covers: DemoApp["cover"][] = ["alien", "coin", "quiet"];
@@ -53,7 +56,7 @@ export async function getPublicProfilePayload(
   const profile = await getPublicProfileByUsername(username);
   if (!profile) return username === "etime" ? demoPayload : null;
 
-  const apps = await listPublicAppsForOwner(profile.uid);
+  const [apps, pick] = await Promise.all([listPublicAppsForOwner(profile.uid), getRoomPick(profile.uid)]);
   const notesByAppId = await listPublicAppNotes(apps.map((app) => app.id));
 
   return {
@@ -84,5 +87,6 @@ export async function getPublicProfilePayload(
     ),
     notesByAppId,
     notesEnabled: true,
+    pick,
   };
 }

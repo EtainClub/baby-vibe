@@ -1,4 +1,5 @@
 "use client";
+import { LanguageSwitch, useHouseLanguage } from "@/components/house-language";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -11,14 +12,14 @@ import {
   ArrowUpRightIcon,
   CheckIcon,
   CopyIcon,
-  GitHubIcon,
-  HeartIcon,
+  HomeIcon,
   ShareIcon,
 } from "@/components/icons";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { demoApps, statusLabel, type DemoApp } from "@/lib/mock-data";
 import { IS_TOSS_APP } from "@/lib/platform";
-import { outboundHref, publicProfileUrl } from "@/lib/routes";
+import type { RoomPick } from "@/types/app";
+import { outboundHref, profileHref, publicProfileUrl } from "@/lib/routes";
 import { copyText, openExternalUrl, shareMessage } from "@/lib/toss/bridge";
 import type { PublicAppNote } from "@/types/app-note";
 import { apiFetch } from "@/lib/api/client";
@@ -71,6 +72,7 @@ function rememberCheeredApp(appId: string) {
 
 function PublicAppCard({
   app,
+  owner,
   cheerCount,
   cheered,
   cheerPending,
@@ -81,6 +83,7 @@ function PublicAppCard({
   onCheer,
 }: {
   app: DemoApp;
+  owner: ProfileView;
   cheerCount: number;
   cheered: boolean;
   cheerPending: boolean;
@@ -90,45 +93,93 @@ function PublicAppCard({
   showNoteLogin: boolean;
   onCheer: () => void;
 }) {
+  const { tr, t } = useHouseLanguage();
+  const [shareNotice, setShareNotice] = useState("");
+  async function recommend() {
+    const url =
+      publicProfileUrl(owner.username) + "#app-" + encodeURIComponent(app.id);
+    const text =
+      t(
+        `${owner.displayName}님의 ${app.name}을 추천해요.`,
+        `Try ${app.name} by ${owner.displayName}.`,
+      ) +
+      " " +
+      app.description;
+    if (await shareMessage({ text, url })) return;
+    setShareNotice(
+      (await copyText(text + "\n" + url))
+        ? tr("추천 문구와 링크를 복사했어요.")
+        : url,
+    );
+  }
+  const [pinning, setPinning] = useState(false);
+  async function pinApp() {
+    setPinning(true);
+    try {
+      const result = await apiFetch(
+        `/api/apps/${encodeURIComponent(app.id)}/pick`,
+        { method: "PUT" },
+      );
+      setShareNotice(
+        result.ok
+          ? t(
+              "내 공개 방의 이웃 픽에 소개했어요.",
+              "Featured in your public room.",
+            )
+          : t("추천을 저장하지 못했어요.", "Could not save your pick."),
+      );
+    } catch {
+      setShareNotice(
+        t(
+          "연결을 확인하고 다시 시도해 주세요.",
+          "Check your connection and try again.",
+        ),
+      );
+    } finally {
+      setPinning(false);
+    }
+  }
   const statusTone = `status-${app.status}`;
 
   return (
-    <article className="public-app-card">
+    <article className="public-app-card" id={`app-${app.id}`}>
       <AppCover kind={app.cover} imageURL={app.imageURL} />
       <div className="public-app-body">
         <div className="public-app-topline">
           <div className="public-app-badges">
-            {app.isFirst && <span className="first-app-badge">나의 첫 앱</span>}
-            <span className={`tool-badge tool-badge-${app.toolTone}`}>
-              {app.tool === "Lovable" ? <HeartIcon /> : <i>✦</i>}
-              {app.tool}
-            </span>
+            {app.isFirst && (
+              <span className="first-app-badge">{tr("나의 첫 앱")}</span>
+            )}
           </div>
           <span className={`status-pill ${statusTone}`}>
             <i />
-            {statusLabel[app.status]}
+            {tr(statusLabel[app.status])}
           </span>
           {app.health === "unreachable" && (
             <span className="app-health-warning">
               <AlertIcon />
-              지금은 열리지 않아요
+              {tr("지금은 열리지 않아요")}
             </span>
           )}
         </div>
         <h2>{app.name}</h2>
         <p>{app.description}</p>
         <div className="public-app-meta">
-          <span>{app.clicks}번 열어봤어요</span>
+          <span>
+            {app.clicks}
+            {tr("번 열어봤어요")}
+          </span>
           <span />
-          <span>{cheerCount}명이 응원했어요</span>
+          <span>
+            {cheerCount}
+            {tr("명이 응원했어요")}
+          </span>
         </div>
         <div className="public-app-actions">
           {app.url ? (
             <a
               className="button button-dark public-open-button"
-              href={
-                app.url?.startsWith("/") ? app.url : outboundHref(app.id)
-              }
+              href={app.url?.startsWith("/") ? app.url : outboundHref(app.id)}
               target="_blank"
               rel="noreferrer"
               onClick={(event) => {
@@ -140,14 +191,14 @@ function PublicAppCard({
                 void openExternalUrl(outboundHref(app.id));
               }}
             >
-              {app.status === "paused" ? "그래도 구경하기" : "앱 열기"}
+              {app.status === "paused" ? tr("그래도 구경하기") : tr("앱 열기")}
               <ArrowUpRightIcon />
             </a>
           ) : (
             <span className="building-note">
               {app.status === "paused"
-                ? "지금은 잠시 쉬고 있어요"
-                : "완성되면 다시 와주세요"}
+                ? tr("지금은 잠시 쉬고 있어요")
+                : tr("완성되면 다시 와주세요")}
             </span>
           )}
           <button
@@ -158,9 +209,34 @@ function PublicAppCard({
             disabled={cheerPending}
           >
             <span>{cheered ? "👏" : "♡"}</span>
-            {cheerPending ? "저장 중…" : cheered ? "응원했어요" : "응원해요"}
+            {cheerPending
+              ? tr("저장 중…")
+              : cheered
+                ? tr("응원했어요")
+                : tr("응원해요")}
+          </button>
+          <button className="button room-recommend" onClick={recommend}>
+            <ShareIcon /> {tr("친구에게 추천")}
           </button>
         </div>
+        {canWriteNotes && (
+          <div className="pin-control">
+            <button type="button" disabled={pinning} onClick={pinApp}>
+              {t("내 방의 이웃 픽으로 선택", "Feature in my room")} ↗
+            </button>
+            <small>
+              {t(
+                "내 공개 방에 소개할 이웃 앱 한 개를 선택해요.",
+                "Choose one neighbor’s app to feature in your public room.",
+              )}
+            </small>
+          </div>
+        )}
+        {shareNotice && (
+          <p className="recommend-status" role="status">
+            {shareNotice}
+          </p>
+        )}
         <AppNotes
           appId={app.id}
           initialNotes={notes}
@@ -182,24 +258,91 @@ const demoProfile: ProfileView = {
 
 export default function PublicProfilePage({
   profile = demoProfile,
+  pick: initialPick = null,
   apps = demoApps,
   notesByAppId = EMPTY_NOTES_BY_APP_ID,
   notesEnabled = false,
   viewerUsername = null,
 }: {
   profile?: ProfileView;
+  pick?: RoomPick | null;
   apps?: DemoApp[];
   notesByAppId?: NotesByAppId;
   notesEnabled?: boolean;
   viewerUsername?: string | null;
 }) {
+  const { tr, t } = useHouseLanguage();
+  const [activeId, setActiveId] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [lookAt, setLookAt] = useState<number | null>(null);
+  const wall = useRef<HTMLDivElement>(null);
+  const app = apps.find((item) => item.id === activeId);
+  useEffect(() => {
+    function sync() {
+      setActiveId(
+        apps.find(
+          (item) => "#app-" + encodeURIComponent(item.id) === location.hash,
+        )?.id ?? "",
+      );
+    }
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [apps]);
+  useEffect(() => {
+    if (app && !dialog.current?.open) dialog.current?.showModal();
+    else if (!app) dialog.current?.close();
+  }, [app]);
+  function closeCard() {
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname + location.search,
+    );
+    setActiveId("");
+  }
+  function pan(direction: number) {
+    const index =
+      lookAt === null
+        ? direction > 0
+          ? 0
+          : apps.length - 1
+        : (lookAt + direction + apps.length) % apps.length;
+    setLookAt(index);
+    const frame = wall.current?.querySelectorAll("button")[index];
+    if (frame && wall.current)
+      wall.current.scrollTo({
+        left:
+          wall.current.scrollLeft +
+          frame.getBoundingClientRect().left +
+          frame.offsetWidth / 2 -
+          wall.current.getBoundingClientRect().left -
+          wall.current.clientWidth / 2,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+  }
   const [cheeredApps, setCheeredApps] = useState<Record<string, boolean>>({});
   const [cheerCounts, setCheerCounts] = useState<Record<string, number>>(() =>
     Object.fromEntries(apps.map((app) => [app.id, app.cheers])),
   );
-  const [pendingCheers, setPendingCheers] = useState<Record<string, boolean>>({});
+  const [pendingCheers, setPendingCheers] = useState<Record<string, boolean>>(
+    {},
+  );
   const cheerInteractions = useRef(new Set<string>());
   const [copied, setCopied] = useState(false);
+  const [pick, setPick] = useState(initialPick);
+  const [pickError, setPickError] = useState(false);
+  async function removePick() {
+    if (!pick) return;
+    const result = await apiFetch(
+      `/api/apps/${encodeURIComponent(pick.appId)}/pick`,
+      { method: "DELETE" },
+    ).catch(() => null);
+    setPickError(!result?.ok);
+    if (result?.ok) setPick(null);
+  }
   const isOwnProfile = viewerUsername === profile.username;
 
   useEffect(() => {
@@ -234,7 +377,8 @@ export default function PublicProfilePage({
         const next = { ...current };
         states.forEach(([appId, state]) => {
           if (!cheerInteractions.current.has(appId)) {
-            next[appId] = Boolean(state?.cheered) || storedCheeredApps.has(appId);
+            next[appId] =
+              Boolean(state?.cheered) || storedCheeredApps.has(appId);
           }
         });
         return next;
@@ -274,11 +418,14 @@ export default function PublicProfilePage({
     setPendingCheers((current) => ({ ...current, [appId]: true }));
 
     try {
-      const response = await apiFetch(`/api/cheer/${encodeURIComponent(appId)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      }).catch(() => null);
+      const response = await apiFetch(
+        `/api/cheer/${encodeURIComponent(appId)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        },
+      ).catch(() => null);
       const result = response?.ok
         ? ((await response.json().catch(() => null)) as {
             data?: { cheered?: boolean; cheers?: number };
@@ -312,7 +459,10 @@ export default function PublicProfilePage({
     // bundle's own `/u?u=…` address, which means nothing outside the app.
     const url = publicProfileUrl(profile.username);
     const shared = await shareMessage({
-      text: `${profile.displayName}님이 만든 앱들을 한곳에 모아봤어요.`,
+      text: t(
+        `${profile.displayName}님이 만든 앱들을 한곳에 모아봤어요.`,
+        `Explore apps by ${profile.displayName}.`,
+      ),
       url,
     });
     if (shared) return;
@@ -327,100 +477,185 @@ export default function PublicProfilePage({
       <header className="public-topbar">
         <BrandLogo compact />
         <div className="public-topbar-actions">
-          <a
-            className="public-github-link"
-            href="https://github.com/EtainClub/baby-vibe"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Baby Vibe GitHub 저장소 열기"
-            title="GitHub"
+          <LanguageSwitch />
+          <Link className="house-back" href="/people">
+            <HomeIcon /> {tr("이웃의 방")}
+          </Link>
+          <button
+            className="button public-share-button"
+            type="button"
+            onClick={shareProfile}
           >
-            <GitHubIcon />
-          </a>
-          <button className="button public-share-button" type="button" onClick={shareProfile}>
             <ShareIcon />
-            공유하기
+            {tr("공유하기")}
           </button>
         </div>
       </header>
 
       <main className="public-profile-main">
-        <section className="public-profile-header">
-          <div className="profile-avatar-large">
-              <span
-                style={
-                  profile.photoURL
-                    ? {
-                        backgroundImage: `url("${profile.photoURL.replace(/["\\]/g, "")}")`,
-                        backgroundPosition: "center",
-                        backgroundSize: "cover",
-                        color: "transparent",
-                      }
-                    : undefined
-                }
-              >
-                {profile.displayName.charAt(0).toUpperCase()}
-              </span>
-              <i />
-            </div>
-            <div className="public-profile-copy">
-            <span className="profile-handle">@{profile.username}</span>
-            <h1>{profile.displayName}</h1>
-            <p>{profile.bio}</p>
-            <div className="profile-count">
-              <strong>{apps.length}</strong>개의 앱을 만들었어요
-            </div>
-          </div>
-          <button
-            className="button public-share-button public-share-desktop"
-            type="button"
-            onClick={shareProfile}
-          >
-            <ShareIcon />
-            이 페이지 공유
-          </button>
-        </section>
-
-        <div className="public-section-title">
-          <h2>만든 앱</h2>
-          <span>최근에 만든 순서</span>
-        </div>
-
         <section
-          className="public-app-grid"
-          aria-label={`${profile.displayName}님이 만든 앱`}
+          className="room-interior"
+          aria-label={t("작업실 내부", "Inside the studio")}
         >
-          {apps.length === 0 && (
-            <div className="public-empty-apps">
-              <span>✦</span>
-              <h2>공개를 준비하고 있어요.</h2>
-              <p>곧 이곳에서 만든 앱들을 만나볼 수 있어요.</p>
+          <header className="room-plaque">
+            <small>MAKER STUDIO · @{profile.username}</small>
+            <h1>
+              {profile.displayName}
+              {tr("님의 방")}
+            </h1>
+            <p>{profile.bio}</p>
+          </header>
+          <div className="wall-track" ref={wall}>
+            {apps.map((item, index) => (
+              <button
+                className={
+                  "wall-frame" + (lookAt === index ? " is-viewed" : "")
+                }
+                key={item.id}
+                onClick={(event) => {
+                  const box = event.currentTarget.getBoundingClientRect();
+                  dialog.current?.style.setProperty(
+                    "--from-x",
+                    box.left + box.width / 2 - innerWidth / 2 + "px",
+                  );
+                  dialog.current?.style.setProperty(
+                    "--from-y",
+                    box.top + box.height / 2 - innerHeight / 2 + "px",
+                  );
+                  history.replaceState(
+                    history.state,
+                    "",
+                    "#app-" + encodeURIComponent(item.id),
+                  );
+                  setActiveId(item.id);
+                }}
+                aria-haspopup="dialog"
+              >
+                <span
+                  className="frame-print"
+                  style={
+                    item.imageURL
+                      ? {
+                          backgroundImage: `url(${JSON.stringify(item.imageURL)})`,
+                        }
+                      : undefined
+                  }
+                >
+                  {!item.imageURL && <b>{item.name.slice(0, 1)}</b>}
+                </span>
+                <span className="frame-label">
+                  <small>APP {String(index + 1).padStart(2, "0")}</small>
+                  <strong>{item.name}</strong>
+                </span>
+              </button>
+            ))}
+            {!apps.length && (
+              <p className="empty-wall">{tr("공개를 준비하고 있어요.")}</p>
+            )}
+          </div>
+          <div className="wall-controls">
+            {apps.length > 1 && (
+              <button
+                aria-label={t("왼쪽으로 둘러보기", "Look left")}
+                onClick={() => pan(-1)}
+              >
+                ←
+              </button>
+            )}
+            <span>
+              {lookAt !== null && apps[lookAt]
+                ? apps[lookAt].name
+                : apps.length
+                  ? t("액자를 눌러 앱 살펴보기", "Select a frame to explore")
+                  : t("작업실", "Studio")}
+            </span>
+            {apps.length > 1 && (
+              <button
+                aria-label={t("오른쪽으로 둘러보기", "Look right")}
+                onClick={() => pan(1)}
+              >
+                →
+              </button>
+            )}
+          </div>
+        </section>
+        <dialog
+          className="exhibit-dialog"
+          ref={dialog}
+          aria-label={app?.name}
+          onCancel={(event) => {
+            event.preventDefault();
+            closeCard();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeCard();
+          }}
+        >
+          {app && (
+            <div>
+              <button
+                className="exhibit-close"
+                onClick={closeCard}
+                aria-label={tr("닫기")}
+              >
+                ×
+              </button>
+              <PublicAppCard
+                key={app.id}
+                app={app}
+                owner={profile}
+                cheerCount={cheerCounts[app.id] ?? app.cheers}
+                cheered={Boolean(cheeredApps[app.id])}
+                cheerPending={Boolean(pendingCheers[app.id])}
+                notes={notesByAppId[app.id] ?? EMPTY_APP_NOTES}
+                viewerUsername={viewerUsername}
+                canWriteNotes={
+                  notesEnabled && Boolean(viewerUsername) && !isOwnProfile
+                }
+                showNoteLogin={notesEnabled && !viewerUsername}
+                onCheer={() => toggleCheer(app.id)}
+              />
             </div>
           )}
-          {apps.map((app) => (
-            <PublicAppCard
-              key={app.id}
-              app={app}
-              cheerCount={cheerCounts[app.id] ?? app.cheers}
-              cheered={Boolean(cheeredApps[app.id])}
-              cheerPending={Boolean(pendingCheers[app.id])}
-              notes={notesByAppId[app.id] ?? EMPTY_APP_NOTES}
-              viewerUsername={viewerUsername}
-              canWriteNotes={notesEnabled && Boolean(viewerUsername) && !isOwnProfile}
-              showNoteLogin={notesEnabled && !viewerUsername}
-              onCheer={() => toggleCheer(app.id)}
-            />
-          ))}
-        </section>
-
+        </dialog>
+        {pick && (
+          <section className="room-pick">
+            <div>
+              <small>NEIGHBOR PICK</small>
+              <h2>{t("이 방에서 추천하는 앱", "This room recommends")}</h2>
+              <Link
+                href={
+                  profileHref(pick.username) +
+                  "#app-" +
+                  encodeURIComponent(pick.appId)
+                }
+              >
+                {pick.name} · {pick.displayName} ↗
+              </Link>
+            </div>
+            {isOwnProfile && (
+              <button type="button" onClick={removePick}>
+                {t("추천 내리기", "Remove pick")}
+              </button>
+            )}
+            {pickError && (
+              <p role="alert">
+                {t("다시 시도해 주세요.", "Please try again.")}
+              </p>
+            )}
+          </section>
+        )}
         <section className="profile-maker-cta">
           <span className="maker-cta-icon">✦</span>
           <div>
-            <strong>이 페이지, 마음에 드셨나요?</strong>
-            <p>당신이 만든 앱들도 한곳에 모아보세요.</p>
+            <strong>{tr("이 페이지, 마음에 드셨나요?")}</strong>
+            <p>{tr("당신이 만든 앱들도 한곳에 모아보세요.")}</p>
           </div>
-          <Link className="button button-dark" href="/login">
-            내 페이지 만들기
+          <Link
+            className="button button-dark"
+            href={IS_TOSS_APP ? "/start" : "/login"}
+          >
+            {tr("내 페이지 만들기")}
             <ArrowRightIcon />
           </Link>
         </section>
@@ -428,7 +663,7 @@ export default function PublicProfilePage({
 
       <footer className="public-footer">
         <BrandLogo compact />
-        <p>바이브 코딩으로 만든 앱들을 모아둔 페이지입니다.</p>
+        <p>{tr("바이브 코딩으로 만든 앱들을 모아둔 페이지입니다.")}</p>
       </footer>
 
       <MobileBottomNav
@@ -440,7 +675,7 @@ export default function PublicProfilePage({
         <span>
           <CheckIcon />
         </span>
-        페이지 링크를 복사했어요
+        {tr("페이지 링크를 복사했어요")}
         <CopyIcon />
       </div>
     </div>

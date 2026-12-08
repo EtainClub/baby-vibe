@@ -1,5 +1,6 @@
 "use client";
 
+import { useHouseLanguage } from "./house-language";
 import { useState } from "react";
 import type { DemoApp } from "@/lib/mock-data";
 
@@ -14,6 +15,7 @@ export function AppCover({
   imageURL?: string | null;
   showFallbackArtwork?: boolean;
 }) {
+  const { tr } = useHouseLanguage();
   const [failedImageURL, setFailedImageURL] = useState<string | null>(null);
   const hasImage = Boolean(imageURL && imageURL !== failedImageURL);
   const showArtwork = !hasImage && showFallbackArtwork;
@@ -38,7 +40,7 @@ export function AppCover({
         </>
       )}
       {!hasImage && !showArtwork && (
-        <span className="app-cover-empty-label">이미지 없음</span>
+        <span className="app-cover-empty-label">{tr("이미지 없음")}</span>
       )}
       {showArtwork && kind === "alien" && (
         <>

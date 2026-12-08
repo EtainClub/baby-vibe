@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { DocumentLanguage } from "@/components/house-language";
 import "./globals.css";
 import "./design-additions.css";
+import "./house.css";
 import { IS_TOSS_APP, PUBLIC_APP_URL } from "@/lib/platform";
 
 export const metadata: Metadata = {
@@ -8,7 +10,7 @@ export const metadata: Metadata = {
   // relative og:image is ignored by every crawler that matters.
   metadataBase: new URL(PUBLIC_APP_URL),
   title: {
-    default: "Baby Vibe — 만든 앱들이 흩어지지 않게",
+    default: "Baby Vibe House — 작은 앱이 자라는 집",
     template: "%s | Baby Vibe",
   },
   description:
@@ -16,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fbfaf7",
+  themeColor: "#f8f6ef",
   // The Toss webview is edge-to-edge; content has to clear the notch itself.
   viewportFit: "cover",
 };
@@ -29,7 +31,10 @@ export default function RootLayout({
   return (
     // `data-toss` lets plain CSS switch on the Toss build with no runtime work.
     <html lang="ko" data-toss={IS_TOSS_APP ? "1" : undefined}>
-      <body>{children}</body>
+      <body>
+        <DocumentLanguage />
+        {children}
+      </body>
     </html>
   );
 }
