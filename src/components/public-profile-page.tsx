@@ -2,7 +2,7 @@
 import { LanguageSwitch, useHouseLanguage } from "@/components/house-language";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AppCover } from "@/components/app-cover";
 import { AppNotes } from "@/components/app-notes";
 import { BrandLogo } from "@/components/brand-logo";
@@ -274,8 +274,16 @@ export default function PublicProfilePage({
   const { tr, t } = useHouseLanguage();
   const [activeId, setActiveId] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
-  const [lookAt, setLookAt] = useState<number | null>(null);
   const wall = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({
+    first: 0,
+    last: 0,
+    scrollable: false,
+    atStart: true,
+    atEnd: true,
+    progress: 0,
+    thumb: 1,
+  });
   const app = apps.find((item) => item.id === activeId);
   useEffect(() => {
     function sync() {
@@ -301,27 +309,120 @@ export default function PublicProfilePage({
     );
     setActiveId("");
   }
-  function pan(direction: number) {
-    const index =
-      lookAt === null
-        ? direction > 0
-          ? 0
-          : apps.length - 1
-        : (lookAt + direction + apps.length) % apps.length;
-    setLookAt(index);
-    const frame = wall.current?.querySelectorAll("button")[index];
-    if (frame && wall.current)
-      wall.current.scrollTo({
-        left:
-          wall.current.scrollLeft +
-          frame.getBoundingClientRect().left +
-          frame.offsetWidth / 2 -
-          wall.current.getBoundingClientRect().left -
-          wall.current.clientWidth / 2,
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
+  useEffect(() => {
+    const track = wall.current;
+    if (!track) return;
+    let frame = 0;
+    function measure() {
+      frame = 0;
+      if (!track) return;
+      const frames = [
+        ...track.querySelectorAll<HTMLElement>(".wall-frame"),
+      ];
+      const max = track.scrollWidth - track.clientWidth;
+      const box = track.getBoundingClientRect();
+      let first = -1;
+      let last = -1;
+      frames.forEach((item, index) => {
+        const rect = item.getBoundingClientRect();
+        const center = rect.left + rect.width / 2;
+        if (center >= box.left && center <= box.right) {
+          if (first < 0) first = index;
+          last = index;
+        }
       });
+      setView({
+        first: Math.max(first, 0),
+        last: Math.max(last, 0),
+        scrollable: max > 1,
+        atStart: track.scrollLeft <= 1,
+        atEnd: track.scrollLeft >= max - 1,
+        progress: max > 0 ? track.scrollLeft / max : 0,
+        thumb: track.scrollWidth ? track.clientWidth / track.scrollWidth : 1,
+      });
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(measure);
+    }
+    // Vertical mouse wheels can't scroll sideways on their own, so turn the
+    // wheel into horizontal movement until the wall runs out, then let the
+    // page take over again.
+    function onWheel(event: WheelEvent) {
+      if (!track || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      const max = track.scrollWidth - track.clientWidth;
+      if (max <= 1) return;
+      const delta =
+        event.deltaMode === 1 ? event.deltaY * 32 : event.deltaY;
+      if (
+        (delta < 0 && track.scrollLeft <= 0) ||
+        (delta > 0 && track.scrollLeft >= max - 1)
+      )
+        return;
+      event.preventDefault();
+      track.scrollLeft += delta;
+    }
+    // Mouse drag-to-scroll; touch already swipes natively.
+    let drag: { x: number; left: number; moved: boolean } | null = null;
+    let suppressClick = false;
+    function onPointerDown(event: PointerEvent) {
+      if (!track || event.pointerType !== "mouse" || event.button !== 0)
+        return;
+      drag = { x: event.clientX, left: track.scrollLeft, moved: false };
+    }
+    function onPointerMove(event: PointerEvent) {
+      if (!track || !drag) return;
+      const dx = event.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 6) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        track.setPointerCapture(event.pointerId);
+        track.classList.add("is-dragging");
+      }
+      track.scrollLeft = drag.left - dx;
+    }
+    function onPointerUp() {
+      if (!track || !drag) return;
+      suppressClick = drag.moved;
+      drag = null;
+      track.classList.remove("is-dragging");
+    }
+    function onClickCapture(event: MouseEvent) {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    measure();
+    const resize = new ResizeObserver(schedule);
+    resize.observe(track);
+    track.addEventListener("scroll", schedule, { passive: true });
+    track.addEventListener("wheel", onWheel, { passive: false });
+    track.addEventListener("pointerdown", onPointerDown);
+    track.addEventListener("pointermove", onPointerMove);
+    track.addEventListener("pointerup", onPointerUp);
+    track.addEventListener("pointercancel", onPointerUp);
+    track.addEventListener("click", onClickCapture, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      track.removeEventListener("scroll", schedule);
+      track.removeEventListener("wheel", onWheel);
+      track.removeEventListener("pointerdown", onPointerDown);
+      track.removeEventListener("pointermove", onPointerMove);
+      track.removeEventListener("pointerup", onPointerUp);
+      track.removeEventListener("pointercancel", onPointerUp);
+      track.removeEventListener("click", onClickCapture, true);
+    };
+  }, [apps]);
+  function pan(direction: number) {
+    const track = wall.current;
+    if (!track) return;
+    track.scrollBy({
+      left: direction * track.clientWidth * 0.8,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
   }
   const [cheeredApps, setCheeredApps] = useState<Record<string, boolean>>({});
   const [cheerCounts, setCheerCounts] = useState<Record<string, number>>(() =>
@@ -505,12 +606,19 @@ export default function PublicProfilePage({
             </h1>
             <p>{profile.bio}</p>
           </header>
-          <div className="wall-track" ref={wall}>
+          <div
+            className={
+              "wall-track" +
+              (view.scrollable ? " is-scrollable" : "") +
+              (view.atStart ? "" : " fade-start") +
+              (view.atEnd ? "" : " fade-end")
+            }
+            ref={wall}
+          >
             {apps.map((item, index) => (
               <button
-                className={
-                  "wall-frame" + (lookAt === index ? " is-viewed" : "")
-                }
+                className="wall-frame"
+                draggable={false}
                 key={item.id}
                 onClick={(event) => {
                   const box = event.currentTarget.getBoundingClientRect();
@@ -553,31 +661,53 @@ export default function PublicProfilePage({
               <p className="empty-wall">{tr("공개를 준비하고 있어요.")}</p>
             )}
           </div>
-          <div className="wall-controls">
-            {apps.length > 1 && (
-              <button
-                aria-label={t("왼쪽으로 둘러보기", "Look left")}
-                onClick={() => pan(-1)}
-              >
-                ←
-              </button>
-            )}
-            <span>
-              {lookAt !== null && apps[lookAt]
-                ? apps[lookAt].name
-                : apps.length
-                  ? t("액자를 눌러 앱 살펴보기", "Select a frame to explore")
-                  : t("작업실", "Studio")}
-            </span>
-            {apps.length > 1 && (
-              <button
-                aria-label={t("오른쪽으로 둘러보기", "Look right")}
-                onClick={() => pan(1)}
-              >
-                →
-              </button>
-            )}
-          </div>
+          {apps.length > 0 && (
+            <div className="wall-controls">
+              {view.scrollable && (
+                <button
+                  aria-label={t("왼쪽으로 둘러보기", "Look left")}
+                  onClick={() => pan(-1)}
+                  disabled={view.atStart}
+                >
+                  ←
+                </button>
+              )}
+              <div className="wall-status" aria-live="polite">
+                <span>
+                  {view.scrollable
+                    ? t(
+                        `앱 ${apps.length}개 중 ${view.first + 1}–${view.last + 1}`,
+                        `${view.first + 1}–${view.last + 1} of ${apps.length} apps`,
+                      )
+                    : t(
+                        `앱 ${apps.length}개 · 액자를 눌러 살펴보기`,
+                        `${apps.length} ${apps.length === 1 ? "app" : "apps"} · select a frame`,
+                      )}
+                </span>
+                {view.scrollable && (
+                  <i
+                    className="wall-progress"
+                    aria-hidden="true"
+                    style={
+                      {
+                        "--thumb": view.thumb,
+                        "--progress": view.progress,
+                      } as CSSProperties
+                    }
+                  />
+                )}
+              </div>
+              {view.scrollable && (
+                <button
+                  aria-label={t("오른쪽으로 둘러보기", "Look right")}
+                  onClick={() => pan(1)}
+                  disabled={view.atEnd}
+                >
+                  →
+                </button>
+              )}
+            </div>
+          )}
         </section>
         <dialog
           className="exhibit-dialog"
